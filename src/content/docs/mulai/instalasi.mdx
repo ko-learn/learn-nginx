@@ -1,0 +1,100 @@
+---
+title: Instalasi
+description: Memasang Nginx di Ubuntu atau Debian, lewat WSL di Windows, atau dengan Docker, lalu menyalakan situs pertama di port 8080.
+sidebar:
+  order: 2
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Contoh di situs ini ditulis untuk Nginx dari repositori Ubuntu atau Debian, karena itulah yang paling sering kamu temui di VPS. Pengguna Windows dan macOS tetap bisa ikut, dan semua jalur berakhir di tempat yang sama: Nginx yang menjawab curl di port 8080.
+
+## Ubuntu dan Debian
+
+Paket `nginx` ada di repositori bawaan. Pasang, lalu cek hasilnya:
+
+```bash title="Ubuntu"
+sudo apt update
+sudo apt install nginx
+systemctl status nginx
+nginx -v
+```
+
+Setelah terpasang, service-nya langsung jalan. Di output `systemctl status nginx`, cari baris `Active: active (running)`. Paket ini juga membawa situs bawaan di port 80, jadi membuka `http://localhost` di browser server menampilkan halaman "Welcome to nginx!".
+
+Perintah `nginx -v` mencetak versi yang terpasang, misalnya `nginx/1.24.0` di Ubuntu 24.04. Contoh di situs ini dicek dengan Nginx 1.28. Hampir semua sintaksnya sama, dan bagian yang butuh versi lebih baru akan disebut di babnya.
+
+## Windows lewat WSL
+
+Di Windows, pakai WSL. Buka PowerShell sebagai administrator, jalankan `wsl --install`, lalu restart. Perintah itu memasang Ubuntu, dan setelah kamu membuat user di sana, langkahnya sama persis dengan bagian Ubuntu di atas. Port yang dibuka di dalam WSL bisa diakses dari Windows lewat `localhost`, jadi `http://localhost:8080` di browser Windows langsung sampai ke Nginx di WSL.
+
+## macOS atau OS lain lewat Docker
+
+Kalau Docker sudah terpasang, image resmi `nginx` bisa dipakai tanpa memasang apa pun di laptop. Siapkan dua folder, lalu jalankan container-nya:
+
+```bash title="Docker"
+mkdir -p conf.d www
+docker run --name belajar-nginx -d -p 8080:8080 -p 8443:8443 \
+  -v "$PWD/conf.d:/etc/nginx/conf.d" -v "$PWD/www:/var/www" nginx:stable
+docker exec belajar-nginx nginx -t
+docker exec belajar-nginx nginx -s reload
+```
+
+Folder `conf.d` dan `www` di laptopmu muncul di dalam container sebagai `/etc/nginx/conf.d` dan `/var/www`. File yang di situs ini ditulis ke `/etc/nginx/conf.d/halo.conf` cukup kamu simpan di `conf.d/halo.conf`, dan `sudo nginx ...` diganti `docker exec belajar-nginx nginx ...`.
+
+<Aside type="note">
+Image resmi juga membaca `conf.d/*.conf` dari dalam blok `http`, sama seperti Ubuntu, jadi config di situs ini jalan apa adanya. Bedanya, image itu nggak punya folder `sites-available` dan file `proxy_params`, dan log-nya dikirim ke output container, jadi bacanya lewat `docker logs belajar-nginx`. Situs bawaannya di port 80 (`default.conf`) juga ikut hilang, karena folder `conf.d` di container tertutup oleh folder milikmu.
+</Aside>
+
+## Situs pertama di port 8080
+
+Blok kode yang judulnya berupa path, seperti di bawah, berisi isi file di path itu. Simpan dengan editor apa pun, misalnya `sudo nano /etc/nginx/conf.d/halo.conf`. Semua contoh memakai port 8080 biar nggak bentrok dengan situs bawaan Ubuntu yang sudah menempati port 80.
+
+```nginx title="/etc/nginx/conf.d/halo.conf"
+server {
+    listen 8080;
+    server_name localhost;
+    root /var/www/halo;
+}
+```
+
+```html title="/var/www/halo/index.html"
+<!doctype html>
+<title>Halo</title>
+<h1>Halo dari Nginx</h1>
+```
+
+Sebelum Nginx memakai config baru, cek dulu dengan `nginx -t`, lalu minta Nginx memuatnya ulang. `sudo systemctl reload nginx` juga boleh, hasilnya sama.
+
+```bash
+sudo nginx -t
+sudo nginx -s reload
+curl -i http://localhost:8080/
+```
+
+```text
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+HTTP/1.1 200 OK
+Server: nginx/1.28.2
+Date: Fri, 11 Dec 2026 13:43:05 GMT
+Content-Type: text/html
+Content-Length: 61
+Last-Modified: Fri, 11 Dec 2026 13:43:02 GMT
+Connection: keep-alive
+ETag: "6b1bfde6-3d"
+Accept-Ranges: bytes
+
+<!doctype html>
+<title>Halo</title>
+<h1>Halo dari Nginx</h1>
+```
+
+Dua baris pertama berasal dari `nginx -t`. Sisanya respons lengkap dari curl: baris status `200 OK`, header, baris kosong, lalu isi `index.html`. `Content-Type: text/html` dipilih Nginx dari ekstensi `.html`, dan `Content-Length` sama dengan ukuran file dalam byte. Kalau yang muncul `Connection refused`, biasanya reload-nya belum jalan atau `nginx -t` gagal.
+
+## Ringkasan
+
+- Di Ubuntu atau Debian, `sudo apt install nginx` memasang Nginx sekaligus menjalankannya, lengkap dengan situs bawaan di port 80.
+- Pengguna Windows memakai Ubuntu di WSL, dan pengguna macOS bisa memakai image `nginx:stable` dengan folder `conf.d` dan `www` yang di-mount.
+- Contoh di situs ini memakai port 8080 dan menaruh config di `/etc/nginx/conf.d/`.
+- Polanya selalu sama: tulis config, `sudo nginx -t`, reload, lalu uji dengan `curl -i`.

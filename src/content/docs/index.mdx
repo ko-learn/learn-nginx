@@ -1,0 +1,45 @@
+---
+title: Learn Nginx
+description: Materi Nginx dalam bahasa Indonesia, dari server block pertama sampai reverse proxy, HTTPS, caching, dan checklist produksi.
+template: splash
+hero:
+  tagline: Belajar Nginx dalam bahasa Indonesia. Tiap konfigurasi diuji dengan nginx -t dan curl, lengkap dengan hasil yang bisa kamu cocokkan.
+  actions:
+    - text: Mulai belajar
+      link: mulai/pengenalan/
+      icon: right-arrow
+    - text: Langsung ke Reverse Proxy
+      link: proxy/reverse-proxy/
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+## Isi materi
+
+<CardGrid>
+	<Card title="Mulai" icon="rocket">
+		Peran Nginx di depan aplikasi, cara memasangnya di Ubuntu atau lewat Docker, dan cara membaca struktur konfigurasinya.
+	</Card>
+	<Card title="Dasar" icon="document">
+		Server block, `location`, menyajikan file statis, redirect, dan rewrite.
+	</Card>
+	<Card title="Reverse Proxy" icon="random">
+		Meneruskan request ke aplikasi, membagi beban ke beberapa backend, serta menangani WebSocket dan streaming.
+	</Card>
+	<Card title="Performa" icon="star">
+		Kompresi, header cache buat browser, dan cache di sisi Nginx.
+	</Card>
+	<Card title="Keamanan" icon="approve-check">
+		HTTPS, pembatasan akses dan rate limit, serta header keamanan.
+	</Card>
+	<Card title="Operasional" icon="setting">
+		Membaca log saat ada masalah, dan daftar periksa sebelum konfigurasi naik ke produksi.
+	</Card>
+</CardGrid>
+
+## Cara pakai situs ini
+
+Contoh di situs ini ditulis untuk Nginx di Ubuntu atau Debian. Kalau kamu memakai Windows atau macOS, bab Instalasi menjelaskan cara menjalankannya lewat WSL atau Docker. Semua contoh memakai port 8080 biar nggak bentrok dengan situs bawaan di port 80. Biasakan menjalankan `sudo nginx -t` sebelum reload, karena perintah itu menangkap kesalahan konfigurasi sebelum sempat mengganggu server yang sedang berjalan.
+
+<LinkCard title="Bab 1: Pengenalan Nginx" href="mulai/pengenalan/" description="Pekerjaan yang biasa diserahkan ke Nginx, cara kerjanya, dan kapan aplikasi butuh Nginx di depannya." />

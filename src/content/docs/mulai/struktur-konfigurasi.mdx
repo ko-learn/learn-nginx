@@ -1,0 +1,161 @@
+---
+title: Struktur Konfigurasi
+description: Directive, block, dan context di config Nginx, susunan folder /etc/nginx di Ubuntu, pewarisan nilai, serta cara aman menguji dan memuat ulang config.
+sidebar:
+  order: 3
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Folder `/etc/nginx` berisi belasan file, dan sekilas semuanya tampak penting. Untungnya, yang rutin kamu sentuh cuma satu-dua, dan semua config Nginx disusun dari dua bentuk yang sama.
+
+## Directive dan block
+
+Satu baris perintah di config disebut directive: nama, parameter, lalu titik koma. Directive yang diikuti kurung kurawal disebut block, dan isi kurung itu jadi context tersendiri. Begini kerangka `nginx.conf` bawaan Ubuntu setelah komentar dan sebagian baris dibuang:
+
+```nginx
+user www-data;                  # context main: di luar semua block
+worker_processes auto;
+
+events {
+    worker_connections 768;     # context events: urusan koneksi
+}
+
+http {
+    include /etc/nginx/mime.types;
+    default_type application/octet-stream;
+    access_log /var/log/nginx/access.log;
+
+    include /etc/nginx/conf.d/*.conf;
+    include /etc/nginx/sites-enabled/*;
+}
+```
+
+Tanda `#` memulai komentar sampai akhir baris. Directive `include` menyisipkan isi file lain di posisi itu. Karena dua `include` terakhir ada di dalam `http`, file di `conf.d` langsung berisi block `server`, dan di dalam `server` ada block `location`. Menulis `http { ... }` lagi di file `conf.d` justru bikin `nginx -t` gagal.
+
+## Susunan file di Ubuntu
+
+```bash
+ls /etc/nginx
+```
+
+```text
+conf.d          koi-win            nginx.conf       sites-enabled
+fastcgi.conf    mime.types         proxy_params     snippets
+fastcgi_params  modules-available  scgi_params      uwsgi_params
+koi-utf         modules-enabled    sites-available  win-utf
+```
+
+Yang perlu kamu kenal:
+
+- `nginx.conf`, file utama yang dibaca pertama kali.
+- `conf.d/`, tempat semua file `*.conf` otomatis ikut dibaca. Contoh di situs ini menaruh config di sini.
+- `sites-available/` dan `sites-enabled/`, gaya khas Debian. Config situs disimpan di `sites-available`, dan baru aktif setelah dibuatkan symlink di `sites-enabled`. Situs bawaan port 80 bernama `default` tinggal di sini.
+- `mime.types`, daftar ekstensi file beserta `Content-Type`-nya.
+- `snippets/` dan `proxy_params`, potongan config siap pakai untuk di-`include`.
+
+```bash title="Ubuntu"
+sudo ln -s /etc/nginx/sites-available/toko /etc/nginx/sites-enabled/
+```
+
+Menonaktifkan situs cukup dengan menghapus symlink di `sites-enabled`, dan file aslinya tetap aman.
+
+## Pewarisan dari luar ke dalam
+
+Directive yang ditulis di context luar berlaku juga di context dalamnya, kecuali ditimpa. Contoh berikut memakai `default_type`, yang menentukan `Content-Type` untuk respons dari `return`:
+
+```nginx title="/etc/nginx/conf.d/catatan.conf"
+server {
+    listen 8080;
+    server_name localhost;
+    default_type text/plain;            # menimpa nilai dari http
+
+    location / {
+        return 200 "halaman utama\n";
+    }
+
+    location /data {
+        default_type application/json;  # menimpa nilai dari server
+        return 200 '{"stok": 12}\n';
+    }
+}
+```
+
+```bash
+sudo nginx -t && sudo nginx -s reload
+curl -i http://localhost:8080/
+curl -i http://localhost:8080/data
+```
+
+```text
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+HTTP/1.1 200 OK
+Server: nginx/1.28.2
+Date: Fri, 11 Dec 2026 13:43:13 GMT
+Content-Type: text/plain
+Content-Length: 14
+Connection: keep-alive
+
+halaman utama
+HTTP/1.1 200 OK
+Server: nginx/1.28.2
+Date: Fri, 11 Dec 2026 13:43:14 GMT
+Content-Type: application/json
+Content-Length: 13
+Connection: keep-alive
+
+{"stok": 12}
+```
+
+Location `/` nggak menulis `default_type`, jadi dia mewarisi `text/plain` dari server. Tanpa baris itu di server, nilainya turun dari `http`, yaitu `application/octet-stream`, dan browser bakal mengunduh responsnya sebagai file.
+
+<Aside type="caution">
+Directive yang boleh ditulis berkali-kali, seperti `add_header` dan `proxy_set_header`, punya aturan sendiri. Begitu sebuah location menulis satu saja, semua nilai dari level luar berhenti diwarisi di location itu. Contohnya ada di bab [Cache di Browser](../../performa/cache-browser/).
+</Aside>
+
+## nginx -t sebelum reload
+
+Satu titik koma yang hilang cukup untuk bikin config ditolak. Di versi rusak berikut, `listen 8080` lupa diberi titik koma:
+
+```nginx title="/etc/nginx/conf.d/catatan.conf"
+server {
+    listen 8080
+    server_name localhost;
+    default_type text/plain;
+
+    location / {
+        return 200 "halaman baru\n";
+    }
+}
+```
+
+```bash
+sudo nginx -t && sudo nginx -s reload
+curl http://localhost:8080/
+```
+
+```text
+nginx: [emerg] invalid parameter "server_name" in /etc/nginx/conf.d/catatan.conf:3
+nginx: configuration file /etc/nginx/nginx.conf test failed
+halaman utama
+```
+
+Tanpa titik koma, Nginx membaca baris `listen` dan `server_name` sebagai satu directive `listen 8080 server_name localhost`, lalu protes karena `server_name` bukan parameter yang sah untuk `listen`. Nomor baris di pesan itu (`:3`) menunjuk ke `server_name`, padahal kesalahannya di baris sebelumnya. Jadi kalau pesan error terasa aneh, periksa juga baris di atasnya. Karena `nginx -t` gagal, `&&` mencegah reload, dan curl masih dijawab config lama.
+
+## Melihat config utuh, reload, atau restart
+
+Saat config tersebar di banyak file, `nginx -T` mencetak semuanya sekaligus setelah semua `include` diproses. Tiap file diawali komentar `# configuration file` beserta path-nya, jadi kamu bisa melacak asal sebuah baris.
+
+```bash title="Ubuntu"
+sudo nginx -T | grep -n "listen"
+```
+
+Untuk perubahan config, pakai reload. Master memeriksa config baru, menyalakan worker baru, dan worker lama berhenti setelah request yang sedang berjalan selesai, jadi pengunjung nggak terputus. Kalau config baru ternyata rusak, Nginx tetap jalan dengan config lama. Restart (`sudo systemctl restart nginx`) mematikan Nginx dulu baru menyalakannya lagi, dan kalau config-nya rusak, Nginx nggak bisa menyala sama sekali.
+
+## Ringkasan
+
+- Config Nginx terdiri dari directive yang diakhiri titik koma dan block berkurung kurawal yang membentuk context: main, events, http, server, location.
+- File di `conf.d/` sudah berada di dalam `http`, jadi isinya langsung block `server`.
+- Nilai dari context luar diwarisi ke dalam sampai ditimpa, kecuali directive seperti `add_header` yang berhenti diwarisi begitu ditulis di dalam.
+- Biasakan `sudo nginx -t && sudo nginx -s reload`, dan pakai `nginx -T` untuk melihat config yang benar-benar dipakai.

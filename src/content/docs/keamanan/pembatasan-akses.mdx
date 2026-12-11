@@ -1,0 +1,162 @@
+---
+title: Membatasi Akses
+description: Membatasi akses berdasarkan alamat IP, memasang password dengan basic auth, dan meredam request berlebihan dengan limit_req dan limit_conn.
+sidebar:
+  order: 2
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Panel `/admin/` toko cuma perlu dibuka dari jaringan kantor, folder `/dapur/` khusus untuk kasir, dan halaman login terus dicoba bot yang menebak password. Ketiganya bisa diredam di Nginx sebelum request sampai ke aplikasi.
+
+## Satu konfigurasi untuk semua contoh
+
+```nginx title="/etc/nginx/conf.d/toko.conf"
+limit_req_zone $binary_remote_addr zone=login:10m rate=10r/m;
+limit_conn_zone $binary_remote_addr zone=unduh:10m;
+
+server {
+    listen 8080;
+    server_name localhost;
+    root /var/www/toko;
+
+    location /admin/ {
+        allow 192.168.1.0/24;
+        deny all;
+    }
+
+    location /dapur/ {
+        auth_basic "Dapur Toko";
+        auth_basic_user_file /etc/nginx/.htpasswd;
+    }
+
+    location /login/ {
+        limit_req zone=login burst=3 nodelay;
+        limit_req_status 429;
+    }
+
+    location /unduhan/ {
+        limit_conn unduh 1;
+        limit_rate 20k;
+    }
+}
+```
+
+File password untuk basic auth dibuat dengan `openssl passwd -apr1`. Hasilnya berbeda setiap kali karena memakai salt acak, jadi contoh di bawah cuma menampilkan awal barisnya:
+
+```bash
+sudo mkdir -p /var/www/toko/admin /var/www/toko/dapur /var/www/toko/login /var/www/toko/unduhan
+echo 'panel admin' | sudo tee /var/www/toko/admin/index.html > /dev/null
+echo 'resep rahasia' | sudo tee /var/www/toko/dapur/index.html > /dev/null
+echo 'form login' | sudo tee /var/www/toko/login/index.html > /dev/null
+head -c 60000 /dev/zero | sudo tee /var/www/toko/unduhan/katalog.pdf > /dev/null
+echo "kasir:$(openssl passwd -apr1 'kopi-susu-2026')" | sudo tee /etc/nginx/.htpasswd > /dev/null
+cut -c1-12 /etc/nginx/.htpasswd
+sudo nginx -t && sudo nginx -s reload
+```
+
+```text
+kasir:$apr1$
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+```
+
+## allow dan deny
+
+Aturan `allow` dan `deny` dibaca dari atas, dan aturan pertama yang cocok langsung dipakai. Itu sebabnya daftar izin hampir selalu ditutup `deny all;`. curl di sini datang dari `127.0.0.1`, di luar `192.168.1.0/24`:
+
+```bash
+curl -I http://localhost:8080/admin/
+grep -o 'access forbidden by rule' /var/log/nginx/error.log
+```
+
+```text
+HTTP/1.1 403 Forbidden
+Server: nginx/1.28.2
+Date: Fri, 11 Dec 2026 13:46:22 GMT
+Content-Type: text/html
+Content-Length: 153
+Connection: keep-alive
+
+access forbidden by rule
+```
+
+Pesan `access forbidden by rule` di error log membedakan penolakan ini dari 403 karena permission file.
+
+## Password dengan basic auth
+
+```bash
+curl -I http://localhost:8080/dapur/
+curl -s -o /dev/null -w '%{http_code}\n' -u kasir:salah http://localhost:8080/dapur/
+curl -u kasir:kopi-susu-2026 http://localhost:8080/dapur/
+```
+
+```text
+HTTP/1.1 401 Unauthorized
+Server: nginx/1.28.2
+Date: Fri, 11 Dec 2026 13:46:23 GMT
+Content-Type: text/html
+Content-Length: 179
+Connection: keep-alive
+WWW-Authenticate: Basic realm="Dapur Toko"
+
+401
+resep rahasia
+```
+
+Tanpa password, Nginx membalas `401` dengan header `WWW-Authenticate`, dan browser akan memunculkan kotak login. Basic auth cuma meng-encode password dengan base64, jadi pasang hanya di situs yang sudah memakai [HTTPS](../https/). Kalau kamu menjalankan `openssl passwd -apr1` tanpa argumen password, openssl akan menanyakannya, sehingga password itu nggak tersimpan di history shell.
+
+## Rate limit dengan limit_req
+
+`limit_req_zone` membuat zona bernama `login` yang mencatat request per alamat IP (`$binary_remote_addr`), dengan jatah 10 request per menit. `burst=3` mengizinkan tiga request ekstra di atas jatah, dan `nodelay` melayani tiga request ekstra itu langsung tanpa diantrekan. Sisanya ditolak dengan status dari `limit_req_status`, yang default-nya `503`.
+
+```bash
+for i in 1 2 3 4 5 6; do curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/login/; done
+```
+
+```text
+200
+200
+200
+200
+429
+429
+```
+
+Empat request pertama lolos, yaitu satu jatah normal ditambah tiga burst. Dua sisanya mendapat `429 Too Many Requests` sampai jatahnya terisi lagi, satu request setiap enam detik.
+
+<Aside type="caution">
+`return` dijalankan lebih awal daripada `allow`, `deny`, dan `limit_req`. Location yang berisi `return 200 "...";` akan tetap menjawab walaupun ada `deny all;` atau `limit_req` di dalamnya, jadi uji aturan ini di location yang menyajikan file atau melakukan `proxy_pass`.
+</Aside>
+
+## Membatasi koneksi dengan limit_conn
+
+`limit_conn` menghitung koneksi yang sedang berjalan, bukan jumlah request per menit. Dengan `limit_conn unduh 1`, satu IP cuma boleh mengunduh satu file sekaligus, dan `limit_rate 20k` membuat unduhan 60 KB tadi berlangsung sekitar tiga detik:
+
+```bash
+curl -s -o /dev/null -w 'pertama: %{http_code}\n' http://localhost:8080/unduhan/katalog.pdf &
+sleep 1
+curl -s -o /dev/null -w 'kedua: %{http_code}\n' http://localhost:8080/unduhan/katalog.pdf
+wait
+```
+
+```text
+kedua: 503
+pertama: 200
+```
+
+Unduhan kedua ditolak dengan `503`, status default untuk `limit_conn`, sementara unduhan pertama selesai normal.
+
+Semua batasan ini menahan penyalahgunaan yang iseng, misalnya satu script yang menebak password berulang-ulang. Serangan dari ribuan IP sekaligus perlu perlindungan di depan Nginx, seperti firewall atau layanan CDN.
+
+<Aside type="tip" title="Kalau dikerjakan AI agent">
+Baca setiap blok `allow` buatan agent dari atas ke bawah dan pastikan baris terakhirnya `deny all;`. Kalau `deny all;` tertulis di atas `allow`, semua orang tertolak. Cek juga dengan `curl` dari alamat yang seharusnya diblokir, atau ganti sementara `allow 127.0.0.1;` jadi `deny 127.0.0.1;` lalu pastikan hasilnya `403`.
+</Aside>
+
+## Ringkasan
+
+- `allow` dan `deny` dibaca berurutan, yang pertama cocok menang, dan daftar izin ditutup dengan `deny all;`.
+- Basic auth memakai file dari `openssl passwd -apr1` dan hanya layak dipakai lewat HTTPS.
+- `limit_req` membatasi laju request per IP. `burst` memberi kelonggaran, `nodelay` melayaninya tanpa antre, dan `limit_req_status 429` mengganti status default `503`.
+- `limit_conn` membatasi koneksi yang berjalan bersamaan, misalnya unduhan besar.
+- Aturan ini nggak berlaku di location yang langsung `return`, dan nggak cukup untuk menahan serangan dari banyak IP.

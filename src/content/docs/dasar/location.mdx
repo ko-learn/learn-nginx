@@ -1,0 +1,110 @@
+---
+title: Location
+description: Cara Nginx memilih block location untuk sebuah URL, dari exact match, prefix terpanjang, ^~, sampai regex yang dicek urut sesuai file.
+sidebar:
+  order: 2
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Di dalam satu server block, URL yang berbeda sering butuh perlakuan berbeda: `/api/` diteruskan ke aplikasi, gambar diberi cache panjang, folder unggahan dijaga ketat. Pembagian itu ditulis dengan block `location`, dan urutan pemilihannya punya aturan yang perlu kamu hafal.
+
+## Empat jenis location
+
+Config berikut sengaja dibuat untuk percobaan. Tiap location menjawab dengan hurufnya sendiri, jadi kelihatan jelas siapa yang menangani sebuah URL:
+
+```nginx title="/etc/nginx/conf.d/kedai.conf"
+server {
+    listen 8080;
+    server_name localhost;
+    default_type text/plain;
+
+    location = / {                  # A: exact match
+        return 200 "A\n";
+    }
+    location / {                    # B: prefix, cocok dengan semua URL
+        return 200 "B\n";
+    }
+    location /menu/ {               # C: prefix
+        return 200 "C\n";
+    }
+    location ^~ /menu/foto/ {       # D: prefix yang menutup jalan regex
+        return 200 "D\n";
+    }
+    location ~* \.(jpg|png)$ {      # E: regex, huruf besar dan kecil sama saja
+        return 200 "E\n";
+    }
+    location ~ ^/unggahan/ {        # F: regex, peka huruf besar-kecil
+        return 200 "F\n";
+    }
+}
+```
+
+Bentuk `=` cocok hanya kalau URL-nya persis sama. Location tanpa tanda atau dengan `^~` membandingkan awalan URL. `~` dan `~*` memakai regular expression, bedanya `~` membedakan huruf besar dan kecil, dan `~*` nggak.
+
+## Urutan pemilihan
+
+Nginx memutuskan dalam beberapa langkah:
+
+1. Semua location awalan dibandingkan, dan yang cocok paling panjang diingat. Kalau ada `=` yang persis cocok, pencarian langsung selesai.
+2. Kalau awalan terpanjang tadi bertanda `^~`, dialah yang dipakai.
+3. Kalau nggak, regex dicek dari atas ke bawah sesuai urutan di file, dan regex pertama yang cocok menang.
+4. Kalau nggak ada regex yang cocok, awalan terpanjang dari langkah pertama yang dipakai.
+
+Delapan URL berikut menyentuh semua langkah itu:
+
+```bash
+sudo nginx -t && sudo nginx -s reload
+for url in / /kontak /menu/ /menu/es-kopi /menu/foto/latte.jpg /menu/latte.JPG /unggahan/struk.png /unggahan/data.csv; do
+  printf '%-22s -> ' "$url"
+  curl -s "http://localhost:8080$url"
+done
+```
+
+```text
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+/                      -> A
+/kontak                -> B
+/menu/                 -> C
+/menu/es-kopi          -> C
+/menu/foto/latte.jpg   -> D
+/menu/latte.JPG        -> E
+/unggahan/struk.png    -> E
+/unggahan/data.csv     -> F
+```
+
+| URL | Dijawab | Alasannya |
+| --- | --- | --- |
+| `/` | A | exact match selalu menang |
+| `/kontak` | B | cuma cocok dengan awalan `/` |
+| `/menu/es-kopi` | C | awalan terpanjang, nggak ada regex yang cocok |
+| `/menu/foto/latte.jpg` | D | awalan terpanjangnya bertanda `^~`, regex dilewati |
+| `/menu/latte.JPG` | E | regex mengalahkan awalan `/menu/` |
+| `/unggahan/struk.png` | E | E dan F sama-sama cocok, E ditulis lebih dulu |
+| `/unggahan/data.csv` | F | cuma F yang cocok |
+
+Baris `/unggahan/struk.png` yang paling sering bikin bingung. Awalan dan regex nggak pernah bersaing soal panjang. Selama awalan terpanjangnya nggak bertanda `^~`, regex yang cocok selalu menang, dan di antara sesama regex yang menentukan cuma urutan di file.
+
+## Kesalahan yang sering muncul
+
+Banyak orang mengira location dicek dari atas ke bawah seperti `if`. Untuk location awalan, urutan di file nggak berpengaruh sama sekali. Yang penting cuma panjangnya.
+
+Kesalahan kedua biasanya muncul saat folder aset diam-diam diambil alih regex. Misalnya `location /static/` sudah diberi pengaturan khusus, tapi `location ~* \.(css|js)$` di bawahnya merebut semua file CSS. Tambahkan `^~` di location awalan kalau isinya nggak boleh disentuh regex.
+
+<Aside type="caution">
+Location awalan cuma membandingkan teks. `location /menu` tanpa garis miring di ujung juga cocok dengan `/menuku` dan `/menu-lama`. Tulis `location /menu/` kalau yang kamu maksud memang folder `/menu/`.
+</Aside>
+
+<Aside type="tip" title="Kalau dikerjakan AI agent">
+- Minta agent menuliskan tabel URL penting (`/`, `/api/...`, `/static/app.js`, folder unggahan) beserta location yang menurutnya menangani tiap URL.
+- Cocokkan tabel itu dengan curl. Kalau isi respons nggak bisa membedakan location, tambahkan sementara `add_header X-Lokasi "static" always;` di tiap location, lalu lihat header-nya dengan `curl -sI`.
+- Cari location regex yang ditulis di atas regex lain dengan pola yang mirip, karena urutan itu menentukan pemenangnya.
+</Aside>
+
+## Ringkasan
+
+- `=` harus persis sama, location awalan dipilih yang paling panjang, dan urutannya di file nggak berpengaruh.
+- Regex (`~` peka huruf besar-kecil, `~*` nggak) dicek sesuai urutan di file, dan yang pertama cocok mengalahkan awalan terpanjang.
+- `^~` membuat awalan terpanjang langsung dipakai tanpa mengecek regex.
+- Uji URL penting dengan curl, karena urutan pemilihan location sering berbeda dari yang kamu bayangkan.

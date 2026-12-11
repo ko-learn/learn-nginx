@@ -1,0 +1,123 @@
+---
+title: Pengenalan Nginx
+description: Pekerjaan yang biasa diserahkan ke Nginx, cara kerjanya di balik layar, dan kapan sebuah aplikasi sebenarnya nggak butuh Nginx.
+sidebar:
+  order: 1
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Aplikasi toko kopimu udah jalan mulus di laptop lewat `npm run dev`. Begitu mau dipasang di server, muncul urusan baru: siapa yang menjawab di port 80 dan 443, siapa yang memegang sertifikat HTTPS, dan siapa yang mengirim ratusan file gambar? Di banyak server, semua itu dikerjakan Nginx.
+
+## Pekerjaan yang biasa diserahkan ke Nginx
+
+Nginx (dibaca "engine-x") bisa berdiri sendiri sebagai web server, tapi di kebanyakan server dia dipasang sebagai pintu depan aplikasi. Tugas yang paling sering diberikan kepadanya:
+
+- Menyajikan file statis seperti HTML, CSS, JavaScript, dan gambar langsung dari disk, tanpa melewati aplikasi.
+- Reverse proxy. Request dari browser diterima Nginx, lalu diteruskan ke aplikasi yang jalan di port lain.
+- Membagi request ke beberapa salinan aplikasi (load balancing).
+- TLS termination: sertifikat dan enkripsi HTTPS diurus Nginx, jadi aplikasi di belakangnya cukup bicara HTTP biasa.
+- Menyimpan respons aplikasi di cache supaya request yang sama nggak perlu dihitung ulang.
+
+## Posisinya di antara browser dan aplikasi
+
+Di server, alurnya kira-kira begini:
+
+```text
+browser --HTTPS--> Nginx (port 443) --HTTP--> aplikasi (127.0.0.1:3000)
+                     |
+                     +--> file statis di /var/www/toko
+```
+
+Aplikasi cukup mendengarkan di `127.0.0.1`, jadi nggak bisa dihubungi langsung dari luar server. Pintu masuknya cuma satu, yaitu Nginx.
+
+Contoh berikut memperlihatkan alur itu di port 8080. Sintaksnya dibahas di bab-bab berikutnya. Aplikasinya diwakili server Node kecil yang menjawab dengan JSON:
+
+```js title="backend-server.js"
+const http = require('node:http');
+
+const server = http.createServer((req, res) => {
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify({ produk: ['kopi susu', 'roti bakar'], path: req.url }) + '\n');
+});
+
+server.listen(9001, '127.0.0.1', () => {
+  console.log('aplikasi jalan di http://127.0.0.1:9001');
+});
+```
+
+```text
+aplikasi jalan di http://127.0.0.1:9001
+```
+
+```nginx title="/etc/nginx/conf.d/toko.conf"
+server {
+    listen 8080;
+    server_name localhost;
+
+    # file statis diambil langsung dari disk
+    root /var/www/toko;
+
+    # request ke /api/ diteruskan ke aplikasi
+    location /api/ {
+        proxy_pass http://127.0.0.1:9001;
+    }
+}
+```
+
+```html title="/var/www/toko/index.html"
+<h1>Kedai Kopi Senja</h1>
+```
+
+`nginx -t` mengecek config, dan `nginx -s reload` menyuruh Nginx memakainya. Setelah itu, curl berperan sebagai browser:
+
+```bash
+sudo nginx -t && sudo nginx -s reload
+curl http://localhost:8080/
+curl -i http://localhost:8080/api/produk
+```
+
+```text
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+<h1>Kedai Kopi Senja</h1>
+HTTP/1.1 200 OK
+Server: nginx/1.28.2
+Date: Fri, 11 Dec 2026 13:43:09 GMT
+Content-Type: application/json
+Transfer-Encoding: chunked
+Connection: keep-alive
+
+{"produk":["kopi susu","roti bakar"],"path":"/api/produk"}
+```
+
+Dua request itu masuk lewat port yang sama. Halaman utama diambil Nginx dari `/var/www/toko/index.html`, dan `/api/produk` diteruskan ke Node. Header `Server` di respons kedua ditulis Nginx, walaupun isi JSON-nya dibuat aplikasi. Versi di header itu mengikuti Nginx yang terpasang. Paket Ubuntu 24.04, misalnya, menulis `Server: nginx/1.24.0 (Ubuntu)`.
+
+## Master dan worker
+
+Nginx yang sedang jalan terdiri dari beberapa proses. Proses master berjalan sebagai root: dia membaca config, membuka port, lalu menyalakan proses worker. Worker inilah yang melayani koneksi, dan di Ubuntu mereka berjalan sebagai user `www-data`. Jumlahnya biasanya sama dengan jumlah core CPU, sesuai baris `worker_processes auto;` di `nginx.conf`.
+
+```bash title="Ubuntu"
+ps -C nginx -o pid,user,cmd
+```
+
+Hasilnya satu baris `nginx: master process` milik root dan beberapa baris `nginx: worker process` milik `www-data`.
+
+Satu worker sanggup memegang ribuan koneksi karena dia nggak pernah diam menunggu. Bayangkan kasir kedai kopi yang langsung melayani antrean berikutnya setelah mencatat pesanan, lalu kembali ke pesanan pertama saat barista memanggil. Selagi sebuah koneksi menunggu data dari jaringan atau dari aplikasi, worker mengurus koneksi lain, dan sistem operasi memberi tahu kapan koneksi itu siap dilanjutkan. Karena itu Nginx tetap hemat memori walaupun banyak pengunjung tersambung lewat sinyal HP yang lambat.
+
+## Kapan nggak perlu Nginx
+
+Saat development, server bawaan framework seperti `npm run dev` atau `php artisan serve` udah cukup. Platform seperti Vercel, Netlify, atau Cloud Run juga sudah menyediakan proxy dan HTTPS di depan aplikasimu, jadi Nginx tambahan cuma menambah satu lapisan yang harus dirawat. Nginx baru terasa gunanya saat kamu mengurus server sendiri dan butuh satu pintu yang rapi untuk beberapa aplikasi sekaligus.
+
+<Aside type="tip" title="Kalau dikerjakan AI agent">
+- Jalankan `sudo nginx -t` sendiri sebelum reload dan pastikan baris terakhirnya berbunyi `test is successful`.
+- Uji tiap URL yang penting dengan `curl -i`, termasuk sub-path seperti `/api/produk/7`, lalu cocokkan status dan isinya dengan yang kamu harapkan.
+- Setelah reload, lihat `sudo tail -n 5 /var/log/nginx/error.log` untuk mencari error baru.
+</Aside>
+
+## Ringkasan
+
+- Nginx biasanya berdiri di depan aplikasi: mengirim file statis, meneruskan request, membagi beban, mengurus HTTPS, dan menyimpan cache.
+- Aplikasi cukup mendengarkan di `127.0.0.1`, dan semua klien masuk lewat Nginx.
+- Master membaca config dan mengatur worker. Worker melayani banyak koneksi sekaligus tanpa menunggu satu per satu.
+- Untuk development lokal atau platform yang sudah punya proxy sendiri, Nginx sering bisa dilewati.

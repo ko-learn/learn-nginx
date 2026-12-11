@@ -1,0 +1,164 @@
+---
+title: Cache di Browser
+description: Mengatur expires dan Cache-Control untuk aset statis dan HTML, memanfaatkan ETag untuk respons 304, dan menghindari jebakan add_header.
+sidebar:
+  order: 2
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Setiap kali pengunjung pindah halaman di toko, browser bisa meminta ulang `gaya.css` dan logo yang sama persis. Header cache memberi tahu browser berapa lama sebuah file boleh dipakai ulang, dan kapan dia harus bertanya lagi ke server.
+
+## expires untuk aset statis
+
+Aturannya dibagi per folder. Aset di `/assets/` jarang berubah, file hasil build di `/build/` punya nama unik, dan HTML di luar keduanya harus selalu segar:
+
+```nginx title="/etc/nginx/conf.d/toko.conf"
+server {
+    listen 8080;
+    server_name localhost;
+    root /var/www/toko;
+
+    location / {
+        add_header Cache-Control "no-cache";
+    }
+
+    location /assets/ {
+        expires 30d;
+    }
+
+    location /build/ {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+}
+```
+
+```bash
+sudo mkdir -p /var/www/toko/assets /var/www/toko/build
+echo '<h1>Toko Kopi</h1>' | sudo tee /var/www/toko/index.html > /dev/null
+echo 'body { color: #333; }' | sudo tee /var/www/toko/assets/gaya.css > /dev/null
+echo 'console.log("keranjang siap");' | sudo tee /var/www/toko/build/app.3f9a1c.js > /dev/null
+sudo nginx -t && sudo nginx -s reload
+curl -I http://localhost:8080/assets/gaya.css
+```
+
+```text
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+HTTP/1.1 200 OK
+Server: nginx/1.28.2
+Date: Fri, 11 Dec 2026 13:41:09 GMT
+Content-Type: text/css
+Content-Length: 22
+Last-Modified: Fri, 11 Dec 2026 13:41:06 GMT
+Connection: keep-alive
+ETag: "6b1bfd72-16"
+Expires: Sun, 10 Jan 2027 13:41:09 GMT
+Cache-Control: max-age=2592000
+Accept-Ranges: bytes
+```
+
+Satu baris `expires 30d` menghasilkan dua header. `Expires` berisi tanggal 30 hari ke depan untuk browser lama, dan `Cache-Control: max-age=2592000` berisi durasi yang sama dalam detik. Selama 30 hari itu, browser memakai salinannya sendiri tanpa menghubungi server.
+
+## immutable untuk file ber-fingerprint
+
+Tool build seperti Vite atau webpack menamai file dengan potongan hash isinya, misalnya `app.3f9a1c.js`. Begitu isinya berubah, namanya ikut berubah, jadi file lama boleh disimpan selama setahun. `immutable` menambahkan janji bahwa isi file itu nggak akan pernah berubah, sehingga browser nggak mengecek ulang walaupun halaman di-refresh.
+
+```bash
+curl -I http://localhost:8080/build/app.3f9a1c.js
+```
+
+```text
+HTTP/1.1 200 OK
+Server: nginx/1.28.2
+Date: Fri, 11 Dec 2026 13:41:09 GMT
+Content-Type: application/javascript
+Content-Length: 31
+Last-Modified: Fri, 11 Dec 2026 13:41:06 GMT
+Connection: keep-alive
+ETag: "6b1bfd72-1f"
+Cache-Control: public, max-age=31536000, immutable
+Accept-Ranges: bytes
+```
+
+Jangan pasang aturan ini untuk file bernama tetap seperti `gaya.css`. Kalau isinya diganti, pengunjung lama bisa terjebak dengan versi kedaluwarsa sampai setahun.
+
+## HTML: no-cache dan respons 304
+
+`no-cache` sering disalahpahami sebagai larangan menyimpan. Artinya justru "boleh disimpan, tapi tanya server dulu sebelum dipakai". Larangan menyimpan ditulis dengan `no-store`. Pertanyaan ke server itu murah karena Nginx otomatis memberi `ETag` dan `Last-Modified` pada file statis, dan browser mengirim balik nilainya:
+
+```bash
+etag=$(curl -sI http://localhost:8080/ | grep -i '^etag' | cut -d' ' -f2 | tr -d '\r')
+curl -I -H "If-None-Match: $etag" http://localhost:8080/
+```
+
+```text
+HTTP/1.1 304 Not Modified
+Server: nginx/1.28.2
+Date: Fri, 11 Dec 2026 13:41:10 GMT
+Last-Modified: Fri, 11 Dec 2026 13:41:06 GMT
+Connection: keep-alive
+ETag: "6b1bfd72-13"
+Cache-Control: no-cache
+```
+
+`304 Not Modified` datang tanpa body, jadi browser cukup memakai salinan yang sudah ada. Nilai ETag dari Nginx dibentuk dari waktu modifikasi dan ukuran file. Coba ubah isi `index.html`, lalu ulangi curl kedua dengan nilai ETag lama yang kamu tulis langsung di header. Statusnya kembali `200 OK`.
+
+## Jebakan add_header yang hilang
+
+Misalkan kamu menambahkan header keamanan di level server, di atas semua `location`:
+
+```nginx title="/etc/nginx/conf.d/toko.conf"
+server {
+    listen 8080;
+    server_name localhost;
+    root /var/www/toko;
+
+    add_header X-Content-Type-Options "nosniff";
+
+    location / {
+        add_header Cache-Control "no-cache";
+    }
+
+    location /assets/ {
+        expires 30d;
+    }
+
+    location /build/ {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+}
+```
+
+```bash
+sudo nginx -t && sudo nginx -s reload
+curl -sI http://localhost:8080/assets/gaya.css | grep -E 'Cache-Control|X-Content'
+echo "---"
+curl -sI http://localhost:8080/build/app.3f9a1c.js | grep -E 'Cache-Control|X-Content'
+```
+
+```text
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+Cache-Control: max-age=2592000
+X-Content-Type-Options: nosniff
+---
+Cache-Control: public, max-age=31536000, immutable
+```
+
+Header `nosniff` cuma muncul di `/assets/`. `add_header` diwariskan dari level luar hanya kalau level di dalamnya nggak punya `add_header` sama sekali. Location `/` dan `/build/` punya `add_header` sendiri, jadi semua header dari level server hilang di sana. `expires` bukan `add_header`, makanya `/assets/` aman.
+
+<Aside type="caution">
+Perbaikannya: tulis ulang header dari level server di setiap location yang punya `add_header` sendiri. Supaya nggak lupa, simpan header-header itu di satu file lalu `include` di tiap tempat, seperti di bab [Header Keamanan](../../keamanan/header-keamanan/).
+</Aside>
+
+<Aside type="tip" title="Kalau dikerjakan AI agent">
+Kalau agent menambahkan `add_header` di sebuah location, jalankan `curl -sI` ke satu URL di location itu dan bandingkan header-nya dengan URL di location lain. Cari juga location yang memakai `immutable` atau `max-age` panjang, lalu pastikan nama file di dalamnya memang mengandung hash.
+</Aside>
+
+## Ringkasan
+
+- `expires 30d` mengisi `Expires` sekaligus `Cache-Control: max-age`, cocok untuk aset yang jarang berubah.
+- File dengan hash di namanya boleh disimpan setahun dengan `immutable`. File bernama tetap jangan.
+- `no-cache` tetap menyimpan, tapi mewajibkan pengecekan ke server. ETag dari Nginx membuat pengecekan itu berakhir dengan `304` tanpa body.
+- Satu `add_header` di dalam location menghapus semua `add_header` warisan dari level server, jadi ulangi header pentingnya di sana.

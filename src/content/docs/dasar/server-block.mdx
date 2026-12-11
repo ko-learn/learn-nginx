@@ -1,0 +1,115 @@
+---
+title: Server Block
+description: Menjalankan beberapa situs di satu port dengan listen dan server_name, memahami server default, dan menolak host yang nggak dikenal.
+sidebar:
+  order: 1
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Satu VPS kecil sering menampung lebih dari satu situs, misalnya toko online di `toko.test` dan blog di `blog.test`, dua-duanya di IP dan port yang sama. Nginx memilah request ke situs yang benar lewat server block.
+
+## listen dan server_name
+
+Tiap situs mendapat block `server` sendiri. `listen` menentukan port yang dijaga, dan `server_name` berisi nama domain yang dilayani block itu. Biar rapi, satu situs satu file:
+
+```nginx title="/etc/nginx/conf.d/toko.conf"
+server {
+    listen 8080;
+    server_name toko.test www.toko.test;
+    root /var/www/toko;
+}
+```
+
+```nginx title="/etc/nginx/conf.d/blog.conf"
+server {
+    listen 8080;
+    server_name blog.test;
+    root /var/www/blog;
+}
+```
+
+```html title="/var/www/toko/index.html"
+<h1>Toko Kopi Senja</h1>
+```
+
+```html title="/var/www/blog/index.html"
+<h1>Blog Kopi Senja</h1>
+```
+
+Domain `.test` memang disediakan untuk keperluan uji coba, jadi nggak akan bentrok dengan domain sungguhan.
+
+## Header Host yang menentukan
+
+Dua block tadi sama-sama menjaga port 8080, jadi port saja nggak cukup untuk membedakan mereka. Nginx melihat header `Host` yang selalu dikirim browser. Dengan curl, header itu bisa diisi sendiri lewat `-H`:
+
+```bash
+sudo nginx -t && sudo nginx -s reload
+curl -H 'Host: toko.test' http://localhost:8080/
+curl -H 'Host: www.toko.test' http://localhost:8080/
+curl -H 'Host: blog.test' http://localhost:8080/
+```
+
+```text
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+<h1>Toko Kopi Senja</h1>
+<h1>Toko Kopi Senja</h1>
+<h1>Blog Kopi Senja</h1>
+```
+
+Ketiga request dikirim ke alamat yang sama, tapi jawabannya mengikuti nama di `Host`. `www.toko.test` ikut dilayani toko karena namanya tercantum di `server_name` toko. Di server sungguhan, DNS mengarahkan kedua domain ke IP yang sama. Untuk mencobanya di browser, tambahkan baris `127.0.0.1 toko.test blog.test` ke `/etc/hosts`.
+
+## Host yang nggak dikenal
+
+Bagaimana kalau `Host`-nya nggak cocok dengan block mana pun, misalnya orang membuka servermu lewat IP atau lewat domain lain yang kebetulan diarahkan ke situ?
+
+```bash
+curl -H 'Host: kopi.test' http://localhost:8080/
+curl http://127.0.0.1:8080/
+```
+
+```text
+<h1>Blog Kopi Senja</h1>
+<h1>Blog Kopi Senja</h1>
+```
+
+Dua-duanya dijawab blog. Request yang nggak cocok jatuh ke server default untuk port itu, dan kalau nggak ada yang ditandai, server default-nya block pertama yang dibaca Nginx. File di `conf.d` dibaca urut abjad, jadi `blog.conf` menang atas `toko.conf`. Pilihan yang ditentukan nama file kayak gini gampang berubah tanpa sengaja, jadi lebih aman menandai server default secara eksplisit dengan `default_server` di `listen`.
+
+## Menolak host asing dengan 444
+
+Server default yang paling aman biasanya block khusus yang menolak semua request nyasar, terpisah dari situs-situsmu:
+
+```nginx title="/etc/nginx/conf.d/00-tolak.conf"
+server {
+    listen 8080 default_server;
+    server_name _;
+    return 444;
+}
+```
+
+```bash
+sudo nginx -t && sudo nginx -s reload
+curl -i -H 'Host: kopi.test' http://localhost:8080/
+curl -H 'Host: blog.test' http://localhost:8080/
+```
+
+```text
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+curl: (52) Empty reply from server
+<h1>Blog Kopi Senja</h1>
+```
+
+Kode `444` khusus milik Nginx dan nggak pernah sampai ke klien. Nginx langsung menutup koneksi tanpa mengirim respons apa pun, makanya curl melaporkan `Empty reply from server`. Nama `_` nggak punya arti khusus, cuma nama yang nggak akan pernah cocok dengan domain sungguhan. Block ini jadi penampung karena `default_server`. Situs yang namanya cocok tetap dilayani seperti biasa.
+
+<Aside type="caution">
+Situs bawaan Ubuntu di `sites-enabled/default` sudah memakai `listen 80 default_server`. Kalau kamu menambah block lain dengan `default_server` di port 80, `nginx -t` gagal dengan pesan `a duplicate default server for 0.0.0.0:80`. Hapus penanda di salah satunya, atau nonaktifkan situs bawaan itu.
+</Aside>
+
+## Ringkasan
+
+- Satu port bisa melayani banyak situs. Nginx memilih server block berdasarkan header `Host` yang dicocokkan dengan `server_name`.
+- `curl -H 'Host: ...'` berguna untuk menguji nama domain sebelum DNS-nya siap.
+- Request yang namanya nggak cocok jatuh ke server default, yaitu block bertanda `default_server` atau block pertama yang dibaca untuk port itu.
+- Block penampung dengan `return 444` menutup koneksi dari host asing tanpa memberi jawaban.

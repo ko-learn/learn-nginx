@@ -1,0 +1,181 @@
+---
+title: Log dan Debugging
+description: Membaca access log dan error log Nginx, menghitung status dengan awk, membuat format log sendiri termasuk JSON, dan melacak penyebab 403, 404, 502, dan 504.
+sidebar:
+  order: 1
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Pengunjung melapor halaman toko "error", tanpa keterangan lain. Sebelum menebak-nebak, buka dua file yang selalu ditulis Nginx: `access.log` mencatat setiap request, dan `error.log` mencatat alasan di balik kegagalannya.
+
+## Membaca access log
+
+Situs contoh ini sengaja punya beberapa masalah: file yang hilang, folder tanpa `index.html`, backend lambat di `/api/laporan`, dan `/mati/` yang diarahkan ke port tanpa aplikasi.
+
+```js title="backend-server.js"
+import http from 'node:http';
+
+http.createServer((req, res) => {
+  const jeda = req.url === '/api/laporan' ? 3000 : 150;
+  setTimeout(() => res.end(`selesai ${req.url}\n`), jeda);
+}).listen(9001, '127.0.0.1', () => console.log('backend siap di port 9001'));
+```
+
+```text
+backend siap di port 9001
+```
+
+```nginx title="/etc/nginx/conf.d/toko.conf"
+server {
+    listen 8080;
+    server_name localhost;
+    root /var/www/toko;
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:9001;
+        proxy_read_timeout 2s;
+    }
+
+    location /mati/ {
+        proxy_pass http://127.0.0.1:9009;
+    }
+}
+```
+
+```bash
+sudo mkdir -p /var/www/toko/galeri
+echo '<h1>Toko Kopi</h1>' | sudo tee /var/www/toko/index.html > /dev/null
+sudo nginx -t && sudo nginx -s reload
+for p in / /promo.html /galeri/ /api/stok /api/laporan /mati/; do
+  curl -s -o /dev/null http://localhost:8080$p
+done
+tail -n 6 /var/log/nginx/access.log
+```
+
+```text
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+127.0.0.1 - - [11/Dec/2026:20:47:39 +0700] "GET / HTTP/1.1" 200 19 "-" "curl/8.7.1"
+127.0.0.1 - - [11/Dec/2026:20:47:39 +0700] "GET /promo.html HTTP/1.1" 404 153 "-" "curl/8.7.1"
+127.0.0.1 - - [11/Dec/2026:20:47:39 +0700] "GET /galeri/ HTTP/1.1" 403 153 "-" "curl/8.7.1"
+127.0.0.1 - - [11/Dec/2026:20:47:40 +0700] "GET /api/stok HTTP/1.1" 200 29 "-" "curl/8.7.1"
+127.0.0.1 - - [11/Dec/2026:20:47:42 +0700] "GET /api/laporan HTTP/1.1" 504 167 "-" "curl/8.7.1"
+127.0.0.1 - - [11/Dec/2026:20:47:42 +0700] "GET /mati/ HTTP/1.1" 502 157 "-" "curl/8.7.1"
+```
+
+Ini format `combined`, default Nginx. Urutannya: IP klien, dua tanda `-` (identitas dan user basic auth yang kosong), waktu, baris request, status, ukuran body dalam byte, `Referer`, lalu `User-Agent`. Status 504 dan 502 di dua baris terakhir sudah memberi petunjuk awal, dan detailnya ada di error log.
+
+## Menghitung dengan awk dan grep
+
+Kalau kolomnya dipisah spasi, status ada di kolom ke-9. Satu baris awk cukup untuk melihat sebaran status:
+
+```bash
+awk '{print $9}' /var/log/nginx/access.log | sort | uniq -c
+grep -c '" 50[0-9] ' /var/log/nginx/access.log
+```
+
+```text
+      2 200
+      1 403
+      1 404
+      1 502
+      1 504
+2
+```
+
+Di server sungguhan, tambahkan `| sort -rn` di ujung perintah pertama supaya status terbanyak ada di atas, atau ganti `$9` dengan `$7` untuk melihat URL yang paling sering diminta.
+
+## Format log sendiri
+
+Format `combined` nggak mencatat lama proses. `log_format` di context `http` bisa menambahkan `$request_time` (total waktu request) dan `$upstream_response_time` (waktu yang dihabiskan backend):
+
+```nginx title="/etc/nginx/conf.d/toko.conf"
+log_format waktu '$remote_addr "$request" $status rt=$request_time urt=$upstream_response_time';
+log_format json escape=json '{"time":"$time_iso8601","ip":"$remote_addr","uri":"$request_uri","status":$status,"ua":"$http_user_agent"}';
+
+server {
+    listen 8080;
+    server_name localhost;
+    root /var/www/toko;
+
+    access_log /var/log/nginx/access.log;
+    access_log /var/log/nginx/toko-waktu.log waktu;
+    access_log /var/log/nginx/toko.json json;
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:9001;
+        proxy_read_timeout 2s;
+    }
+}
+```
+
+`access_log` di dalam `server` menggantikan yang diwarisi dari `nginx.conf`, bukan menambahinya. Makanya `access.log` ditulis ulang di sini. Tanpa baris itu, situs ini berhenti menulis ke `access.log`.
+
+```bash
+sudo nginx -t && sudo nginx -s reload
+for p in / /api/stok /api/laporan; do curl -s -o /dev/null http://localhost:8080$p; done
+cat /var/log/nginx/toko-waktu.log
+```
+
+Angka waktu di mesinmu pasti sedikit berbeda:
+
+```text
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+127.0.0.1 "GET / HTTP/1.1" 200 rt=0.000 urt=-
+127.0.0.1 "GET /api/stok HTTP/1.1" 200 rt=0.157 urt=0.157
+127.0.0.1 "GET /api/laporan HTTP/1.1" 504 rt=2.011 urt=2.011
+```
+
+`urt=-` berarti request itu nggak menyentuh backend. Backend `/api/stok` menjawab dalam sekitar 0,15 detik, sementara `/api/laporan` diputus setelah sekitar 2 detik oleh `proxy_read_timeout`. Format JSON lebih mudah dibaca tool seperti Loki atau Elasticsearch, dan `escape=json` memastikan tanda kutip di dalam nilai, misalnya di `User-Agent`, nggak merusak strukturnya:
+
+```bash
+tail -n 1 /var/log/nginx/toko.json
+```
+
+```text
+{"time":"2026-12-11T20:47:49+07:00","ip":"127.0.0.1","uri":"/api/laporan","status":504,"ua":"curl/8.7.1"}
+```
+
+## Error log dan level-nya
+
+`error_log` punya level dari yang paling ramai sampai paling senyap: `debug`, `info`, `notice`, `warn`, `error`, `crit`, `alert`, `emerg`. Nginx mencatat level yang dipilih dan semua yang lebih serius. Default-nya `error`, dan saat melacak masalah kamu bisa sementara memakai `error_log /var/log/nginx/error.log warn;`. Berikut isi error log dari request tadi:
+
+```bash
+grep '\[error\]' /var/log/nginx/error.log
+```
+
+```text
+2026/12/11 20:47:39 [error] 2841#2841: *2 open() "/var/www/toko/promo.html" failed (2: No such file or directory), client: 127.0.0.1, server: localhost, request: "GET /promo.html HTTP/1.1", host: "localhost:8080"
+2026/12/11 20:47:39 [error] 2841#2841: *3 directory index of "/var/www/toko/galeri/" is forbidden, client: 127.0.0.1, server: localhost, request: "GET /galeri/ HTTP/1.1", host: "localhost:8080"
+2026/12/11 20:47:42 [error] 2841#2841: *6 upstream timed out (110: Connection timed out) while reading response header from upstream, client: 127.0.0.1, server: localhost, request: "GET /api/laporan HTTP/1.1", upstream: "http://127.0.0.1:9001/api/laporan", host: "localhost:8080"
+2026/12/11 20:47:42 [error] 2841#2841: *8 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: localhost, request: "GET /mati/ HTTP/1.1", upstream: "http://127.0.0.1:9009/mati/", host: "localhost:8080"
+2026/12/11 20:47:49 [error] 2907#2907: *13 upstream timed out (110: Connection timed out) while reading response header from upstream, client: 127.0.0.1, server: localhost, request: "GET /api/laporan HTTP/1.1", upstream: "http://127.0.0.1:9001/api/laporan", host: "localhost:8080"
+```
+
+Tiap baris menyebut penyebabnya dengan cukup jelas. Tabel berikut merangkum pasangan yang paling sering muncul. Cara Nginx menyusun path file ada di bab [Menyajikan File Statis](../../dasar/file-statis/), dan contoh 502 di bab [Reverse Proxy](../../proxy/reverse-proxy/).
+
+| Status | Pesan di error log | Yang perlu dicek |
+| --- | --- | --- |
+| 403 | `directory index of ... is forbidden` | Folder tanpa `index.html` dan tanpa `autoindex` |
+| 403 | `open() ... failed (13: Permission denied)` | Permission file atau folder untuk user `www-data` |
+| 404 | `open() ... failed (2: No such file or directory)` | Path lengkapnya, biasanya `root` atau `alias` yang salah |
+| 502 | `connect() failed (111: Connection refused)` | Backend mati atau port di `proxy_pass` salah |
+| 504 | `upstream timed out (110: Connection timed out)` | Backend lambat, atau `proxy_read_timeout` terlalu pendek |
+
+<Aside type="note">
+Kalau Nginx gagal start, misalnya karena port 80 sudah dipakai program lain, systemd ikut mencatat pesannya beserta urutan kejadiannya. Lihat dari sisi systemd:
+
+```bash title="Ubuntu"
+sudo systemctl status nginx
+sudo journalctl -u nginx --since "10 minutes ago"
+```
+</Aside>
+
+## Ringkasan
+
+- `access.log` memakai format `combined`, dan status ada di kolom ke-9 untuk diolah dengan `awk`, `sort`, dan `uniq -c`.
+- `log_format` bisa menambahkan `$request_time` dan `$upstream_response_time`, atau menulis JSON dengan `escape=json`.
+- `access_log` di level `server` menggantikan yang diwarisi, jadi tulis ulang log default kalau masih dibutuhkan.
+- Error log menjelaskan penyebab 403, 404, 502, dan 504, sementara kegagalan start dicari lewat `journalctl -u nginx`.

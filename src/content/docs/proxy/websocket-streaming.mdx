@@ -1,0 +1,246 @@
+---
+title: WebSocket, Streaming, dan Timeout
+description: Meneruskan WebSocket lewat Nginx, mengalirkan SSE atau output LLM tanpa tertahan buffer, mengatur proxy_read_timeout, dan menaikkan batas ukuran upload.
+sidebar:
+  order: 3
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Fitur chat langsung jalan di laptop, tapi begitu dipasang di belakang Nginx, koneksinya gagal. Jawaban chatbot yang tadinya muncul kata demi kata juga tiba-tiba keluar sekaligus di akhir. Dua masalah ini datang dari pengaturan bawaan `proxy_pass` yang dirancang untuk request biasa.
+
+Backend contoh di bab ini punya empat pintu: jabat tangan WebSocket, aliran SSE, respons yang lambat, dan tempat upload.
+
+```js title="backend-server.js"
+const http = require('node:http');
+const crypto = require('node:crypto');
+
+const server = http.createServer((req, res) => {
+  if (req.url.startsWith('/events')) {
+    res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+    let n = 0;
+    const kirim = () => {
+      res.write(`data: potongan ${++n}\n\n`);
+      if (n === 3) res.end();
+      else setTimeout(kirim, 1000);
+    };
+    kirim();
+  } else if (req.url === '/lambat') {
+    setTimeout(() => res.end('akhirnya selesai\n'), 3000);
+  } else if (req.url.startsWith('/unggah')) {
+    let ukuran = 0;
+    req.on('data', (potongan) => (ukuran += potongan.length));
+    req.on('end', () => res.end(`diterima ${ukuran} byte\n`));
+  } else {
+    res.writeHead(426, { 'Content-Type': 'text/plain' });
+    res.end('endpoint ini khusus WebSocket\n');
+  }
+});
+
+// Jabat tangan WebSocket: balas 101, lalu biarkan koneksinya terbuka.
+server.on('upgrade', (req, socket) => {
+  const accept = crypto.createHash('sha1')
+    .update(req.headers['sec-websocket-key'] + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11')
+    .digest('base64');
+  socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\n' +
+    `Connection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
+});
+
+server.listen(9001, '127.0.0.1', () => console.log('backend siap di 127.0.0.1:9001'));
+```
+
+```text
+backend siap di 127.0.0.1:9001
+```
+
+## WebSocket butuh header Upgrade
+
+WebSocket dimulai sebagai request HTTP biasa yang membawa header `Upgrade: websocket` dan `Connection: Upgrade`. Kalau server setuju, dia menjawab `101 Switching Protocols`, dan koneksi itu berubah jadi saluran dua arah. Masalahnya, `proxy_pass` bawaan memakai HTTP/1.0 ke backend dan nggak meneruskan dua header itu. Config berikut membandingkan location polos dengan location yang sudah disiapkan:
+
+```nginx title="/etc/nginx/conf.d/chat.conf"
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen 8080;
+    server_name localhost;
+
+    location /ws-polos/ {
+        proxy_pass http://127.0.0.1:9001;
+    }
+
+    location /ws/ {
+        proxy_pass http://127.0.0.1:9001;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+    }
+}
+```
+
+`map` membuat variabel `$connection_upgrade`: isinya `upgrade` kalau klien mengirim header `Upgrade`, dan `close` untuk request biasa. Block `map` harus berada di context `http`, dan file `conf.d` memang sudah di sana.
+
+curl nggak bisa mengobrol lewat WebSocket, tapi cukup untuk melihat jabat tangannya. Koneksi yang berhasil dibiarkan terbuka, jadi `timeout 2` menghentikan curl setelah dua detik:
+
+```bash
+sudo nginx -t && sudo nginx -s reload
+ws=(-H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==')
+curl -si "${ws[@]}" http://localhost:8080/ws-polos/
+echo ---
+timeout 2 curl -siN "${ws[@]}" http://localhost:8080/ws/
+```
+
+```text
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+HTTP/1.1 426 Upgrade Required
+Server: nginx/1.28.2
+Date: Fri, 11 Dec 2026 13:48:51 GMT
+Content-Type: text/plain
+Transfer-Encoding: chunked
+Connection: keep-alive
+
+endpoint ini khusus WebSocket
+---
+HTTP/1.1 101 Switching Protocols
+Server: nginx/1.28.2
+Date: Fri, 11 Dec 2026 13:48:51 GMT
+Connection: upgrade
+Upgrade: websocket
+Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=
+```
+
+Lewat location polos, backend menerima request biasa tanpa `Upgrade` dan menolaknya dengan 426. Lewat `/ws/`, jabat tangannya sampai, dan Nginx meneruskan data dua arah sampai salah satu pihak menutup koneksi.
+
+## Streaming butuh buffer dimatikan
+
+Secara bawaan, Nginx menampung respons backend di buffer dulu. Untuk halaman biasa ini menguntungkan, karena backend cepat bebas walaupun klien lambat. Tapi untuk Server-Sent Events atau jawaban LLM yang dikirim sepotong-sepotong, potongan kecil itu tertahan sampai buffer penuh atau respons selesai.
+
+```nginx title="/etc/nginx/conf.d/chat.conf"
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen 8080;
+    server_name localhost;
+
+    location /ws/ {
+        proxy_pass http://127.0.0.1:9001;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+    }
+
+    location /events-tertahan {
+        proxy_pass http://127.0.0.1:9001;
+    }
+
+    location /events {
+        proxy_pass http://127.0.0.1:9001;
+        proxy_buffering off;
+    }
+
+    location /lambat {
+        proxy_pass http://127.0.0.1:9001;
+        proxy_read_timeout 2s;
+    }
+
+    location /unggah {
+        proxy_pass http://127.0.0.1:9001;
+    }
+
+    location /unggah-besar {
+        proxy_pass http://127.0.0.1:9001;
+        client_max_body_size 10m;
+    }
+}
+```
+
+Config ini sekaligus menyiapkan location untuk dua bagian berikutnya.
+
+```bash
+sudo nginx -t && sudo nginx -s reload
+```
+
+```text
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+```
+
+Program Node berikut mencatat di detik ke berapa tiap baris tiba. Simpan sebagai `klien.mjs` dan jalankan dengan `node klien.mjs`:
+
+```js
+const decoder = new TextDecoder();
+for (const path of ['/events-tertahan', '/events']) {
+  console.log(path);
+  const mulai = Date.now();
+  const res = await fetch(`http://localhost:8080${path}`);
+  for await (const potongan of res.body) {
+    const detik = Math.floor((Date.now() - mulai) / 1000);
+    for (const baris of decoder.decode(potongan).split('\n')) {
+      if (baris) console.log(`  detik ${detik}: ${baris}`);
+    }
+  }
+}
+```
+
+```text
+/events-tertahan
+  detik 2: data: potongan 1
+  detik 2: data: potongan 2
+  detik 2: data: potongan 3
+/events
+  detik 0: data: potongan 1
+  detik 1: data: potongan 2
+  detik 2: data: potongan 3
+```
+
+Backend mengirim satu potongan tiap detik. Lewat `/events-tertahan`, ketiganya baru sampai di detik kedua, saat respons selesai. Dengan `proxy_buffering off`, tiap potongan diteruskan begitu tiba. Kalau config Nginx-nya nggak bisa kamu ubah, backend bisa mengirim header `X-Accel-Buffering: no` dengan efek yang sama untuk respons itu saja.
+
+## proxy_read_timeout
+
+`proxy_read_timeout` membatasi berapa lama Nginx menunggu data berikutnya dari backend. Nilai bawaannya 60 detik, dan hitungannya mulai lagi setiap ada data yang datang, jadi stream yang rutin mengirim potongan aman. Backend `/lambat` butuh tiga detik, sementara location-nya cuma memberi dua:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/lambat
+sudo tail -n 1 /var/log/nginx/error.log
+```
+
+```text
+504
+2026/12/11 20:49:02 [error] 15964#15964: *9 upstream timed out (110: Connection timed out) while reading response header from upstream, client: 127.0.0.1, server: localhost, request: "GET /lambat HTTP/1.1", upstream: "http://127.0.0.1:9001/lambat", host: "localhost:8080"
+```
+
+Nginx menyerah dan menjawab `504 Gateway Time-out`. Di produksi, masalahnya biasanya terbalik: laporan berat atau model AI yang berpikir lama sebelum token pertama bisa melewati 60 detik. Naikkan `proxy_read_timeout` hanya di location yang memang butuh, misalnya `300s`. Timeout yang sama juga memutus koneksi WebSocket yang diam lebih lama dari batasnya, kecuali aplikasi mengirim ping secara berkala.
+
+## Batas ukuran upload
+
+`client_max_body_size` membatasi besar body request, dan nilai bawaannya cuma `1m`. Foto 2 MB dari kamera HP pun sudah ditolak:
+
+```bash
+head -c 2M /dev/zero > foto.jpg
+curl -s -w '%{http_code}\n' -o /dev/null --data-binary @foto.jpg http://localhost:8080/unggah
+curl -s --data-binary @foto.jpg http://localhost:8080/unggah-besar
+```
+
+```text
+413
+diterima 2097152 byte
+```
+
+Respons `413` dikirim Nginx sendiri tanpa menghubungi backend. Directive ini bisa ditulis di `http`, `server`, atau `location`, jadi kamu bisa melonggarkannya hanya untuk endpoint upload.
+
+<Aside type="caution">
+Kalau aplikasimu juga punya batas upload, misalnya `upload_max_filesize` di PHP atau batas body di framework Node, naikkan keduanya. Nginx yang sudah longgar nggak ada artinya kalau aplikasi di belakangnya tetap menolak.
+</Aside>
+
+## Ringkasan
+
+- WebSocket lewat Nginx butuh `proxy_http_version 1.1` serta header `Upgrade` dan `Connection`, biasanya dengan `map $http_upgrade $connection_upgrade`.
+- SSE dan output LLM tertahan buffer secara bawaan. Matikan dengan `proxy_buffering off` di location-nya, atau kirim `X-Accel-Buffering: no` dari backend.
+- `proxy_read_timeout` (bawaan 60 detik) dihitung antar-potongan data, dan habisnya waktu berujung 504.
+- `client_max_body_size` bawaannya `1m`, dan body yang lebih besar dijawab 413 sebelum sampai ke aplikasi.
