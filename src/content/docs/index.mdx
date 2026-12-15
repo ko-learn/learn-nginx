@@ -36,8 +36,10 @@ import { LinkCard, Steps } from '@astrojs/starlight/components';
 <p class="chap__desc">Peran Nginx di depan aplikasi, cara memasangnya di Ubuntu atau lewat Docker, dan cara membaca struktur konfigurasinya.</p>
 <p class="chap__meta">3 bab · sekitar 10 menit<em data-progress></em></p>
 
-<details class="chap__more">
-<summary>Lihat 3 bab</summary>
+<button type="button" class="chap__open" data-chap-open>Lihat 3 bab</button>
+
+<dialog class="chap__dialog" aria-label="Daftar bab Mulai">
+<form method="dialog" class="chap__dialog-head"><strong>Mulai</strong><button type="submit" aria-label="Tutup">&times;</button></form>
 
 <ol class="chap__list">
 <li><a href="getting-started/introduction/" title="Pekerjaan yang biasa diserahkan ke Nginx, cara kerjanya di balik layar, dan kapan sebuah aplikasi sebenarnya nggak butuh Nginx.">Pengenalan Nginx</a><small>3 mnt</small></li>
@@ -45,7 +47,7 @@ import { LinkCard, Steps } from '@astrojs/starlight/components';
 <li><a href="getting-started/config-structure/" title="Directive, block, dan context di config Nginx, susunan folder /etc/nginx di Ubuntu, pewarisan nilai, serta cara aman menguji dan memuat ulang config.">Struktur Konfigurasi</a><small>3 mnt</small></li>
 </ol>
 
-</details>
+</dialog>
 
 </section>
 
@@ -57,8 +59,10 @@ import { LinkCard, Steps } from '@astrojs/starlight/components';
 <p class="chap__desc">Server block, location, menyajikan file statis, redirect, dan rewrite.</p>
 <p class="chap__meta">4 bab · sekitar 10 menit<em data-progress></em></p>
 
-<details class="chap__more">
-<summary>Lihat 4 bab</summary>
+<button type="button" class="chap__open" data-chap-open>Lihat 4 bab</button>
+
+<dialog class="chap__dialog" aria-label="Daftar bab Dasar">
+<form method="dialog" class="chap__dialog-head"><strong>Dasar</strong><button type="submit" aria-label="Tutup">&times;</button></form>
 
 <ol class="chap__list">
 <li><a href="basics/server-block/" title="Menjalankan beberapa situs di satu port dengan listen dan server_name, memahami server default, dan menolak host yang nggak dikenal.">Server Block</a><small>3 mnt</small></li>
@@ -67,7 +71,7 @@ import { LinkCard, Steps } from '@astrojs/starlight/components';
 <li><a href="basics/redirect-rewrite/" title="Memindahkan URL dengan return 301 dan 302, mengarahkan www ke domain utama, serta memakai rewrite dengan flag last, break, redirect, dan permanent.">Redirect dan Rewrite</a><small>3 mnt</small></li>
 </ol>
 
-</details>
+</dialog>
 
 </section>
 
@@ -79,8 +83,10 @@ import { LinkCard, Steps } from '@astrojs/starlight/components';
 <p class="chap__desc">Meneruskan request ke aplikasi, membagi beban ke beberapa backend, serta menangani WebSocket dan streaming.</p>
 <p class="chap__meta">3 bab · sekitar 10 menit<em data-progress></em></p>
 
-<details class="chap__more">
-<summary>Lihat 3 bab</summary>
+<button type="button" class="chap__open" data-chap-open>Lihat 3 bab</button>
+
+<dialog class="chap__dialog" aria-label="Daftar bab Reverse Proxy">
+<form method="dialog" class="chap__dialog-head"><strong>Reverse Proxy</strong><button type="submit" aria-label="Tutup">&times;</button></form>
 
 <ol class="chap__list">
 <li><a href="proxy/reverse-proxy/" title="Meneruskan request ke aplikasi dengan proxy_pass, mengirim info klien lewat proxy_set_header, efek garis miring di proxy_pass, dan arti 502 Bad Gateway.">Reverse Proxy</a><small>3 mnt</small></li>
@@ -88,7 +94,7 @@ import { LinkCard, Steps } from '@astrojs/starlight/components';
 <li><a href="proxy/websocket-streaming/" title="Meneruskan WebSocket lewat Nginx, mengalirkan SSE atau output LLM tanpa tertahan buffer, mengatur proxy_read_timeout, dan menaikkan batas ukuran upload.">WebSocket, Streaming, dan Timeout</a><small>3 mnt</small></li>
 </ol>
 
-</details>
+</dialog>
 
 </section>
 
@@ -100,8 +106,10 @@ import { LinkCard, Steps } from '@astrojs/starlight/components';
 <p class="chap__desc">Kompresi, header cache buat browser, dan cache di sisi Nginx.</p>
 <p class="chap__meta">3 bab · sekitar 10 menit<em data-progress></em></p>
 
-<details class="chap__more">
-<summary>Lihat 3 bab</summary>
+<button type="button" class="chap__open" data-chap-open>Lihat 3 bab</button>
+
+<dialog class="chap__dialog" aria-label="Daftar bab Performa">
+<form method="dialog" class="chap__dialog-head"><strong>Performa</strong><button type="submit" aria-label="Tutup">&times;</button></form>
 
 <ol class="chap__list">
 <li><a href="performance/compression/" title="Memadatkan HTML, CSS, JavaScript, dan JSON dengan gzip sebelum dikirim, lalu membuktikan hasilnya dengan curl.">Kompresi</a><small>3 mnt</small></li>
@@ -109,7 +117,7 @@ import { LinkCard, Steps } from '@astrojs/starlight/components';
 <li><a href="performance/proxy-cache/" title="Menyimpan respons backend di Nginx dengan proxy_cache, membaca X-Cache-Status, dan menjaga halaman pribadi supaya nggak ikut tersimpan.">Proxy Cache</a><small>3 mnt</small></li>
 </ol>
 
-</details>
+</dialog>
 
 </section>
 
@@ -121,8 +129,10 @@ import { LinkCard, Steps } from '@astrojs/starlight/components';
 <p class="chap__desc">HTTPS, pembatasan akses dan rate limit, serta header keamanan.</p>
 <p class="chap__meta">3 bab · sekitar 10 menit<em data-progress></em></p>
 
-<details class="chap__more">
-<summary>Lihat 3 bab</summary>
+<button type="button" class="chap__open" data-chap-open>Lihat 3 bab</button>
+
+<dialog class="chap__dialog" aria-label="Daftar bab Keamanan">
+<form method="dialog" class="chap__dialog-head"><strong>Keamanan</strong><button type="submit" aria-label="Tutup">&times;</button></form>
 
 <ol class="chap__list">
 <li><a href="security/https/" title="Memasang TLS di Nginx dengan sertifikat latihan, mengalihkan HTTP ke HTTPS, menyalakan HTTP/2, dan memakai Let's Encrypt untuk domain sungguhan.">HTTPS</a><small>3 mnt</small></li>
@@ -130,7 +140,7 @@ import { LinkCard, Steps } from '@astrojs/starlight/components';
 <li><a href="security/security-headers/" title="Menyembunyikan versi Nginx, memasang header keamanan dengan parameter always, menyimpannya di snippet, dan memakai HSTS dengan hati-hati.">Header Keamanan</a><small>3 mnt</small></li>
 </ol>
 
-</details>
+</dialog>
 
 </section>
 
@@ -142,15 +152,17 @@ import { LinkCard, Steps } from '@astrojs/starlight/components';
 <p class="chap__desc">Membaca log saat ada masalah, dan daftar periksa sebelum konfigurasi naik ke produksi.</p>
 <p class="chap__meta">2 bab · sekitar 5 menit<em data-progress></em></p>
 
-<details class="chap__more">
-<summary>Lihat 2 bab</summary>
+<button type="button" class="chap__open" data-chap-open>Lihat 2 bab</button>
+
+<dialog class="chap__dialog" aria-label="Daftar bab Operasional">
+<form method="dialog" class="chap__dialog-head"><strong>Operasional</strong><button type="submit" aria-label="Tutup">&times;</button></form>
 
 <ol class="chap__list">
 <li><a href="operations/log-debug/" title="Membaca access log dan error log Nginx, menghitung status dengan awk, membuat format log sendiri termasuk JSON, dan melacak penyebab 403, 404, 502, dan 504.">Log dan Debugging</a><small>3 mnt</small></li>
 <li><a href="operations/production-checklist/" title="Daftar periksa sebelum konfigurasi Nginx melayani pengunjung sungguhan, masing-masing dengan potongan konfigurasi atau perintah untuk mengeceknya.">Checklist Produksi</a><small>4 mnt</small></li>
 </ol>
 
-</details>
+</dialog>
 
 </section>
 
