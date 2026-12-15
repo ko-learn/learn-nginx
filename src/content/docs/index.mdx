@@ -130,63 +130,81 @@ Kalau bingung mau mulai dari mana, ikuti urutan ini. Setiap langkah cuma beberap
 
 <div class="home-chapters">
 
-<section>
+<section class="chap">
+<img class="chap__art" src="sections/getting-started.svg" alt="" width="240" height="96" loading="lazy" />
 
 ### Mulai
 
-- [Pengenalan Nginx](getting-started/introduction/)  Pekerjaan yang biasa diserahkan ke Nginx, cara kerjanya di balik layar, dan kapan sebuah aplikasi sebenarnya nggak butuh Nginx.
-- [Instalasi](getting-started/installation/)  Memasang Nginx di Ubuntu atau Debian, lewat WSL di Windows, atau dengan Docker, lalu menyalakan situs pertama di port 8080.
-- [Struktur Konfigurasi](getting-started/config-structure/)  Directive, block, dan context di config Nginx, susunan folder /etc/nginx di Ubuntu, pewarisan nilai, serta cara aman menguji dan memuat ulang config.
+<ol class="chap__list">
+<li><a href="getting-started/introduction/" title="Pekerjaan yang biasa diserahkan ke Nginx, cara kerjanya di balik layar, dan kapan sebuah aplikasi sebenarnya nggak butuh Nginx.">Pengenalan Nginx</a><small>3 mnt</small></li>
+<li><a href="getting-started/installation/" title="Memasang Nginx di Ubuntu atau Debian, lewat WSL di Windows, atau dengan Docker, lalu menyalakan situs pertama di port 8080.">Instalasi</a><small>3 mnt</small></li>
+<li><a href="getting-started/config-structure/" title="Directive, block, dan context di config Nginx, susunan folder /etc/nginx di Ubuntu, pewarisan nilai, serta cara aman menguji dan memuat ulang config.">Struktur Konfigurasi</a><small>3 mnt</small></li>
+</ol>
 
 </section>
 
-<section>
+<section class="chap">
+<img class="chap__art" src="sections/basics.svg" alt="" width="240" height="96" loading="lazy" />
 
 ### Dasar
 
-- [Server Block](basics/server-block/)  Menjalankan beberapa situs di satu port dengan listen dan server_name, memahami server default, dan menolak host yang nggak dikenal.
-- [Location](basics/location/)  Cara Nginx memilih block location untuk sebuah URL, dari exact match, prefix terpanjang, ^~, sampai regex yang dicek urut sesuai file.
-- [Menyajikan File Statis](basics/static-files/)  root dan alias, index dan try_files, fallback untuk single-page app, Content-Type dari mime.types, autoindex, serta menutup akses ke file tersembunyi.
-- [Redirect dan Rewrite](basics/redirect-rewrite/)  Memindahkan URL dengan return 301 dan 302, mengarahkan www ke domain utama, serta memakai rewrite dengan flag last, break, redirect, dan permanent.
+<ol class="chap__list">
+<li><a href="basics/server-block/" title="Menjalankan beberapa situs di satu port dengan listen dan server_name, memahami server default, dan menolak host yang nggak dikenal.">Server Block</a><small>3 mnt</small></li>
+<li><a href="basics/location/" title="Cara Nginx memilih block location untuk sebuah URL, dari exact match, prefix terpanjang, ^~, sampai regex yang dicek urut sesuai file.">Location</a><small>3 mnt</small></li>
+<li><a href="basics/static-files/" title="root dan alias, index dan try_files, fallback untuk single-page app, Content-Type dari mime.types, autoindex, serta menutup akses ke file tersembunyi.">Menyajikan File Statis</a><small>3 mnt</small></li>
+<li><a href="basics/redirect-rewrite/" title="Memindahkan URL dengan return 301 dan 302, mengarahkan www ke domain utama, serta memakai rewrite dengan flag last, break, redirect, dan permanent.">Redirect dan Rewrite</a><small>3 mnt</small></li>
+</ol>
 
 </section>
 
-<section>
+<section class="chap">
+<img class="chap__art" src="sections/proxy.svg" alt="" width="240" height="96" loading="lazy" />
 
 ### Reverse Proxy
 
-- [Reverse Proxy](proxy/reverse-proxy/)  Meneruskan request ke aplikasi dengan proxy_pass, mengirim info klien lewat proxy_set_header, efek garis miring di proxy_pass, dan arti 502 Bad Gateway.
-- [Load Balancing](proxy/load-balancing/)  Membagi request ke beberapa backend dengan upstream, mengatur porsinya dengan weight, least_conn, dan ip_hash, serta menangani backend yang mati.
-- [WebSocket, Streaming, dan Timeout](proxy/websocket-streaming/)  Meneruskan WebSocket lewat Nginx, mengalirkan SSE atau output LLM tanpa tertahan buffer, mengatur proxy_read_timeout, dan menaikkan batas ukuran upload.
+<ol class="chap__list">
+<li><a href="proxy/reverse-proxy/" title="Meneruskan request ke aplikasi dengan proxy_pass, mengirim info klien lewat proxy_set_header, efek garis miring di proxy_pass, dan arti 502 Bad Gateway.">Reverse Proxy</a><small>3 mnt</small></li>
+<li><a href="proxy/load-balancing/" title="Membagi request ke beberapa backend dengan upstream, mengatur porsinya dengan weight, least_conn, dan ip_hash, serta menangani backend yang mati.">Load Balancing</a><small>3 mnt</small></li>
+<li><a href="proxy/websocket-streaming/" title="Meneruskan WebSocket lewat Nginx, mengalirkan SSE atau output LLM tanpa tertahan buffer, mengatur proxy_read_timeout, dan menaikkan batas ukuran upload.">WebSocket, Streaming, dan Timeout</a><small>3 mnt</small></li>
+</ol>
 
 </section>
 
-<section>
+<section class="chap">
+<img class="chap__art" src="sections/performance.svg" alt="" width="240" height="96" loading="lazy" />
 
 ### Performa
 
-- [Kompresi](performance/compression/)  Memadatkan HTML, CSS, JavaScript, dan JSON dengan gzip sebelum dikirim, lalu membuktikan hasilnya dengan curl.
-- [Cache di Browser](performance/browser-cache/)  Mengatur expires dan Cache-Control untuk aset statis dan HTML, memanfaatkan ETag untuk respons 304, dan menghindari jebakan add_header.
-- [Proxy Cache](performance/proxy-cache/)  Menyimpan respons backend di Nginx dengan proxy_cache, membaca X-Cache-Status, dan menjaga halaman pribadi supaya nggak ikut tersimpan.
+<ol class="chap__list">
+<li><a href="performance/compression/" title="Memadatkan HTML, CSS, JavaScript, dan JSON dengan gzip sebelum dikirim, lalu membuktikan hasilnya dengan curl.">Kompresi</a><small>3 mnt</small></li>
+<li><a href="performance/browser-cache/" title="Mengatur expires dan Cache-Control untuk aset statis dan HTML, memanfaatkan ETag untuk respons 304, dan menghindari jebakan add_header.">Cache di Browser</a><small>3 mnt</small></li>
+<li><a href="performance/proxy-cache/" title="Menyimpan respons backend di Nginx dengan proxy_cache, membaca X-Cache-Status, dan menjaga halaman pribadi supaya nggak ikut tersimpan.">Proxy Cache</a><small>3 mnt</small></li>
+</ol>
 
 </section>
 
-<section>
+<section class="chap">
+<img class="chap__art" src="sections/security.svg" alt="" width="240" height="96" loading="lazy" />
 
 ### Keamanan
 
-- [HTTPS](security/https/)  Memasang TLS di Nginx dengan sertifikat latihan, mengalihkan HTTP ke HTTPS, menyalakan HTTP/2, dan memakai Let's Encrypt untuk domain sungguhan.
-- [Membatasi Akses](security/access-restriction/)  Membatasi akses berdasarkan alamat IP, memasang password dengan basic auth, dan meredam request berlebihan dengan limit_req dan limit_conn.
-- [Header Keamanan](security/security-headers/)  Menyembunyikan versi Nginx, memasang header keamanan dengan parameter always, menyimpannya di snippet, dan memakai HSTS dengan hati-hati.
+<ol class="chap__list">
+<li><a href="security/https/" title="Memasang TLS di Nginx dengan sertifikat latihan, mengalihkan HTTP ke HTTPS, menyalakan HTTP/2, dan memakai Let's Encrypt untuk domain sungguhan.">HTTPS</a><small>3 mnt</small></li>
+<li><a href="security/access-restriction/" title="Membatasi akses berdasarkan alamat IP, memasang password dengan basic auth, dan meredam request berlebihan dengan limit_req dan limit_conn.">Membatasi Akses</a><small>3 mnt</small></li>
+<li><a href="security/security-headers/" title="Menyembunyikan versi Nginx, memasang header keamanan dengan parameter always, menyimpannya di snippet, dan memakai HSTS dengan hati-hati.">Header Keamanan</a><small>3 mnt</small></li>
+</ol>
 
 </section>
 
-<section>
+<section class="chap">
+<img class="chap__art" src="sections/operations.svg" alt="" width="240" height="96" loading="lazy" />
 
 ### Operasional
 
-- [Log dan Debugging](operations/log-debug/)  Membaca access log dan error log Nginx, menghitung status dengan awk, membuat format log sendiri termasuk JSON, dan melacak penyebab 403, 404, 502, dan 504.
-- [Checklist Produksi](operations/production-checklist/)  Daftar periksa sebelum konfigurasi Nginx melayani pengunjung sungguhan, masing-masing dengan potongan konfigurasi atau perintah untuk mengeceknya.
+<ol class="chap__list">
+<li><a href="operations/log-debug/" title="Membaca access log dan error log Nginx, menghitung status dengan awk, membuat format log sendiri termasuk JSON, dan melacak penyebab 403, 404, 502, dan 504.">Log dan Debugging</a><small>3 mnt</small></li>
+<li><a href="operations/production-checklist/" title="Daftar periksa sebelum konfigurasi Nginx melayani pengunjung sungguhan, masing-masing dengan potongan konfigurasi atau perintah untuk mengeceknya.">Checklist Produksi</a><small>4 mnt</small></li>
+</ol>
 
 </section>
 
