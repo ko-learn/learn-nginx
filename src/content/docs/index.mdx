@@ -87,9 +87,9 @@ Kalau bingung mau mulai dari mana, ikuti urutan ini. Setiap langkah cuma beberap
 
 ### Mulai
 
-- [Pengenalan Nginx](getting-started/introduction/): Pekerjaan yang biasa diserahkan ke Nginx, cara kerjanya di balik layar, dan kapan sebuah aplikasi sebenarnya nggak butuh Nginx.
-- [Instalasi](getting-started/installation/): Memasang Nginx di Ubuntu atau Debian, lewat WSL di Windows, atau dengan Docker, lalu menyalakan situs pertama di port 8080.
-- [Struktur Konfigurasi](getting-started/config-structure/): Directive, block, dan context di config Nginx, susunan folder /etc/nginx di Ubuntu, pewarisan nilai, serta cara aman menguji dan memuat ulang config.
+- [Pengenalan Nginx](getting-started/introduction/)  Pekerjaan yang biasa diserahkan ke Nginx, cara kerjanya di balik layar, dan kapan sebuah aplikasi sebenarnya nggak butuh Nginx.
+- [Instalasi](getting-started/installation/)  Memasang Nginx di Ubuntu atau Debian, lewat WSL di Windows, atau dengan Docker, lalu menyalakan situs pertama di port 8080.
+- [Struktur Konfigurasi](getting-started/config-structure/)  Directive, block, dan context di config Nginx, susunan folder /etc/nginx di Ubuntu, pewarisan nilai, serta cara aman menguji dan memuat ulang config.
 
 </section>
 
@@ -97,10 +97,10 @@ Kalau bingung mau mulai dari mana, ikuti urutan ini. Setiap langkah cuma beberap
 
 ### Dasar
 
-- [Server Block](basics/server-block/): Menjalankan beberapa situs di satu port dengan listen dan server_name, memahami server default, dan menolak host yang nggak dikenal.
-- [Location](basics/location/): Cara Nginx memilih block location untuk sebuah URL, dari exact match, prefix terpanjang, ^~, sampai regex yang dicek urut sesuai file.
-- [Menyajikan File Statis](basics/static-files/): root dan alias, index dan try_files, fallback untuk single-page app, Content-Type dari mime.types, autoindex, serta menutup akses ke file tersembunyi.
-- [Redirect dan Rewrite](basics/redirect-rewrite/): Memindahkan URL dengan return 301 dan 302, mengarahkan www ke domain utama, serta memakai rewrite dengan flag last, break, redirect, dan permanent.
+- [Server Block](basics/server-block/)  Menjalankan beberapa situs di satu port dengan listen dan server_name, memahami server default, dan menolak host yang nggak dikenal.
+- [Location](basics/location/)  Cara Nginx memilih block location untuk sebuah URL, dari exact match, prefix terpanjang, ^~, sampai regex yang dicek urut sesuai file.
+- [Menyajikan File Statis](basics/static-files/)  root dan alias, index dan try_files, fallback untuk single-page app, Content-Type dari mime.types, autoindex, serta menutup akses ke file tersembunyi.
+- [Redirect dan Rewrite](basics/redirect-rewrite/)  Memindahkan URL dengan return 301 dan 302, mengarahkan www ke domain utama, serta memakai rewrite dengan flag last, break, redirect, dan permanent.
 
 </section>
 
@@ -108,9 +108,9 @@ Kalau bingung mau mulai dari mana, ikuti urutan ini. Setiap langkah cuma beberap
 
 ### Reverse Proxy
 
-- [Reverse Proxy](proxy/reverse-proxy/): Meneruskan request ke aplikasi dengan proxy_pass, mengirim info klien lewat proxy_set_header, efek garis miring di proxy_pass, dan arti 502 Bad Gateway.
-- [Load Balancing](proxy/load-balancing/): Membagi request ke beberapa backend dengan upstream, mengatur porsinya dengan weight, least_conn, dan ip_hash, serta menangani backend yang mati.
-- [WebSocket, Streaming, dan Timeout](proxy/websocket-streaming/): Meneruskan WebSocket lewat Nginx, mengalirkan SSE atau output LLM tanpa tertahan buffer, mengatur proxy_read_timeout, dan menaikkan batas ukuran upload.
+- [Reverse Proxy](proxy/reverse-proxy/)  Meneruskan request ke aplikasi dengan proxy_pass, mengirim info klien lewat proxy_set_header, efek garis miring di proxy_pass, dan arti 502 Bad Gateway.
+- [Load Balancing](proxy/load-balancing/)  Membagi request ke beberapa backend dengan upstream, mengatur porsinya dengan weight, least_conn, dan ip_hash, serta menangani backend yang mati.
+- [WebSocket, Streaming, dan Timeout](proxy/websocket-streaming/)  Meneruskan WebSocket lewat Nginx, mengalirkan SSE atau output LLM tanpa tertahan buffer, mengatur proxy_read_timeout, dan menaikkan batas ukuran upload.
 
 </section>
 
@@ -118,9 +118,9 @@ Kalau bingung mau mulai dari mana, ikuti urutan ini. Setiap langkah cuma beberap
 
 ### Performa
 
-- [Kompresi](performance/compression/): Memadatkan HTML, CSS, JavaScript, dan JSON dengan gzip sebelum dikirim, lalu membuktikan hasilnya dengan curl.
-- [Cache di Browser](performance/browser-cache/): Mengatur expires dan Cache-Control untuk aset statis dan HTML, memanfaatkan ETag untuk respons 304, dan menghindari jebakan add_header.
-- [Proxy Cache](performance/proxy-cache/): Menyimpan respons backend di Nginx dengan proxy_cache, membaca X-Cache-Status, dan menjaga halaman pribadi supaya nggak ikut tersimpan.
+- [Kompresi](performance/compression/)  Memadatkan HTML, CSS, JavaScript, dan JSON dengan gzip sebelum dikirim, lalu membuktikan hasilnya dengan curl.
+- [Cache di Browser](performance/browser-cache/)  Mengatur expires dan Cache-Control untuk aset statis dan HTML, memanfaatkan ETag untuk respons 304, dan menghindari jebakan add_header.
+- [Proxy Cache](performance/proxy-cache/)  Menyimpan respons backend di Nginx dengan proxy_cache, membaca X-Cache-Status, dan menjaga halaman pribadi supaya nggak ikut tersimpan.
 
 </section>
 
@@ -128,9 +128,9 @@ Kalau bingung mau mulai dari mana, ikuti urutan ini. Setiap langkah cuma beberap
 
 ### Keamanan
 
-- [HTTPS](security/https/): Memasang TLS di Nginx dengan sertifikat latihan, mengalihkan HTTP ke HTTPS, menyalakan HTTP/2, dan memakai Let's Encrypt untuk domain sungguhan.
-- [Membatasi Akses](security/access-restriction/): Membatasi akses berdasarkan alamat IP, memasang password dengan basic auth, dan meredam request berlebihan dengan limit_req dan limit_conn.
-- [Header Keamanan](security/security-headers/): Menyembunyikan versi Nginx, memasang header keamanan dengan parameter always, menyimpannya di snippet, dan memakai HSTS dengan hati-hati.
+- [HTTPS](security/https/)  Memasang TLS di Nginx dengan sertifikat latihan, mengalihkan HTTP ke HTTPS, menyalakan HTTP/2, dan memakai Let's Encrypt untuk domain sungguhan.
+- [Membatasi Akses](security/access-restriction/)  Membatasi akses berdasarkan alamat IP, memasang password dengan basic auth, dan meredam request berlebihan dengan limit_req dan limit_conn.
+- [Header Keamanan](security/security-headers/)  Menyembunyikan versi Nginx, memasang header keamanan dengan parameter always, menyimpannya di snippet, dan memakai HSTS dengan hati-hati.
 
 </section>
 
@@ -138,8 +138,8 @@ Kalau bingung mau mulai dari mana, ikuti urutan ini. Setiap langkah cuma beberap
 
 ### Operasional
 
-- [Log dan Debugging](operations/log-debug/): Membaca access log dan error log Nginx, menghitung status dengan awk, membuat format log sendiri termasuk JSON, dan melacak penyebab 403, 404, 502, dan 504.
-- [Checklist Produksi](operations/production-checklist/): Daftar periksa sebelum konfigurasi Nginx melayani pengunjung sungguhan, masing-masing dengan potongan konfigurasi atau perintah untuk mengeceknya.
+- [Log dan Debugging](operations/log-debug/)  Membaca access log dan error log Nginx, menghitung status dengan awk, membuat format log sendiri termasuk JSON, dan melacak penyebab 403, 404, 502, dan 504.
+- [Checklist Produksi](operations/production-checklist/)  Daftar periksa sebelum konfigurasi Nginx melayani pengunjung sungguhan, masing-masing dengan potongan konfigurasi atau perintah untuk mengeceknya.
 
 </section>
 
