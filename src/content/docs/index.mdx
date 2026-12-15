@@ -5,7 +5,7 @@ template: splash
 hero:
   tagline: Belajar Nginx dalam bahasa Indonesia. Tiap konfigurasi diuji dengan nginx -t dan curl, lengkap dengan hasil yang bisa kamu cocokkan.
   image:
-    html: "<div class=\"hero-term\" aria-hidden=\"true\"><div class=\"hero-term__bar\"><i></i><i></i><i></i><span>shop.conf</span></div><pre>server {\n    listen 80;\n    server_name shop.example;\n\n    location / {\n        proxy_pass http://127.0.0.1:3000;\n    }\n}</pre></div>"
+    html: "<div class=\"hero-term\"><div class=\"hero-term__bar\"><i></i><i></i><i></i><span>terminal</span></div><pre>$ curl -H 'Host: coffee.test' http://localhost:8080/\n$ curl http://127.0.0.1:8080/</pre><pre>&lt;h1&gt;Senja Coffee Blog&lt;/h1&gt;\n&lt;h1&gt;Senja Coffee Blog&lt;/h1&gt;</pre><a class=\"hero-term__link\" href=\"basics/server-block/\">Dari bab Server Block</a></div>"
   actions:
     - text: Mulai belajar
       link: getting-started/introduction/
@@ -15,7 +15,7 @@ hero:
       variant: minimal
 ---
 
-import { Card, CardGrid, LinkCard, Steps } from '@astrojs/starlight/components';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
 
 <div class="home-stats">
 	<div><strong>18</strong><span>bab pendek</span></div>
@@ -25,26 +25,38 @@ import { Card, CardGrid, LinkCard, Steps } from '@astrojs/starlight/components';
 
 ## Isi materi
 
-<CardGrid>
-	<Card title="Mulai" icon="rocket">
-		Peran Nginx di depan aplikasi, cara memasangnya di Ubuntu atau lewat Docker, dan cara membaca struktur konfigurasinya.
-	</Card>
-	<Card title="Dasar" icon="document">
-		Server block, `location`, menyajikan file statis, redirect, dan rewrite.
-	</Card>
-	<Card title="Reverse Proxy" icon="random">
-		Meneruskan request ke aplikasi, membagi beban ke beberapa backend, serta menangani WebSocket dan streaming.
-	</Card>
-	<Card title="Performa" icon="star">
-		Kompresi, header cache buat browser, dan cache di sisi Nginx.
-	</Card>
-	<Card title="Keamanan" icon="approve-check">
-		HTTPS, pembatasan akses dan rate limit, serta header keamanan.
-	</Card>
-	<Card title="Operasional" icon="setting">
-		Membaca log saat ada masalah, dan daftar periksa sebelum konfigurasi naik ke produksi.
-	</Card>
-</CardGrid>
+<div class="topic-grid">
+<a class="topic" href="getting-started/introduction/" data-section="getting-started" data-total="3">
+<strong class="topic__title">Mulai</strong>
+<span class="topic__desc">Peran Nginx di depan aplikasi, cara memasangnya di Ubuntu atau lewat Docker, dan cara membaca struktur konfigurasinya.</span>
+<span class="topic__meta">3 bab · sekitar 10 menit<em data-progress></em></span>
+</a>
+<a class="topic" href="basics/server-block/" data-section="basics" data-total="4">
+<strong class="topic__title">Dasar</strong>
+<span class="topic__desc">Server block, <code>location</code>, menyajikan file statis, redirect, dan rewrite.</span>
+<span class="topic__meta">4 bab · sekitar 10 menit<em data-progress></em></span>
+</a>
+<a class="topic" href="proxy/reverse-proxy/" data-section="proxy" data-total="3">
+<strong class="topic__title">Reverse Proxy</strong>
+<span class="topic__desc">Meneruskan request ke aplikasi, membagi beban ke beberapa backend, serta menangani WebSocket dan streaming.</span>
+<span class="topic__meta">3 bab · sekitar 10 menit<em data-progress></em></span>
+</a>
+<a class="topic" href="performance/compression/" data-section="performance" data-total="3">
+<strong class="topic__title">Performa</strong>
+<span class="topic__desc">Kompresi, header cache buat browser, dan cache di sisi Nginx.</span>
+<span class="topic__meta">3 bab · sekitar 10 menit<em data-progress></em></span>
+</a>
+<a class="topic" href="security/https/" data-section="security" data-total="3">
+<strong class="topic__title">Keamanan</strong>
+<span class="topic__desc">HTTPS, pembatasan akses dan rate limit, serta header keamanan.</span>
+<span class="topic__meta">3 bab · sekitar 10 menit<em data-progress></em></span>
+</a>
+<a class="topic" href="operations/log-debug/" data-section="operations" data-total="2">
+<strong class="topic__title">Operasional</strong>
+<span class="topic__desc">Membaca log saat ada masalah, dan daftar periksa sebelum konfigurasi naik ke produksi.</span>
+<span class="topic__meta">2 bab · sekitar 5 menit<em data-progress></em></span>
+</a>
+</div>
 
 <div class="home-split">
 
