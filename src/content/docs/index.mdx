@@ -4,6 +4,8 @@ description: Materi Nginx dalam bahasa Indonesia, dari server block pertama samp
 template: splash
 hero:
   tagline: Belajar Nginx dalam bahasa Indonesia. Tiap konfigurasi diuji dengan nginx -t dan curl, lengkap dengan hasil yang bisa kamu cocokkan.
+  image:
+    html: "<div class=\"hero-term\" aria-hidden=\"true\"><div class=\"hero-term__bar\"><i></i><i></i><i></i><span>shop.conf</span></div><pre>server {\n    listen 80;\n    server_name shop.example;\n\n    location / {\n        proxy_pass http://127.0.0.1:3000;\n    }\n}</pre></div>"
   actions:
     - text: Mulai belajar
       link: getting-started/introduction/
@@ -14,6 +16,12 @@ hero:
 ---
 
 import { Card, CardGrid, LinkCard, Steps } from '@astrojs/starlight/components';
+
+<div class="home-stats">
+	<div><strong>18</strong><span>bab pendek</span></div>
+	<div><strong>6</strong><span>bagian materi</span></div>
+	<div><strong>129</strong><span>blok kode untuk dicoba</span></div>
+</div>
 
 ## Isi materi
 
