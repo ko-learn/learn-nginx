@@ -108,7 +108,7 @@ Keempat header keamanan tetap muncul di respons 404, `Cache-Control` nggak. Hala
 
 ## Snippet dan jebakan pewarisan
 
-Kenapa `/assets/` meng-`include` snippet itu lagi? Begitu sebuah location punya `add_header` sendiri, semua `add_header` dari level server berhenti diwariskan ke sana, seperti yang dibahas di bab [Cache di Browser](../../performa/cache-browser/). Dengan snippet, mengulangnya cukup satu baris:
+Kenapa `/assets/` meng-`include` snippet itu lagi? Begitu sebuah location punya `add_header` sendiri, semua `add_header` dari level server berhenti diwariskan ke sana, seperti yang dibahas di bab [Cache di Browser](../../performance/browser-cache/). Dengan snippet, mengulangnya cukup satu baris:
 
 ```bash
 curl -sI http://localhost:8080/assets/style.css | grep -E 'X-Frame|Cache-Control'

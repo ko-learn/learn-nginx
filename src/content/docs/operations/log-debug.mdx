@@ -154,7 +154,7 @@ grep '\[error\]' /var/log/nginx/error.log
 2026/12/11 20:47:49 [error] 2907#2907: *13 upstream timed out (110: Connection timed out) while reading response header from upstream, client: 127.0.0.1, server: localhost, request: "GET /api/report HTTP/1.1", upstream: "http://127.0.0.1:9001/api/report", host: "localhost:8080"
 ```
 
-Tiap baris menyebut penyebabnya dengan cukup jelas. Tabel berikut merangkum pasangan yang paling sering muncul. Cara Nginx menyusun path file ada di bab [Menyajikan File Statis](../../dasar/file-statis/), dan contoh 502 di bab [Reverse Proxy](../../proxy/reverse-proxy/).
+Tiap baris menyebut penyebabnya dengan cukup jelas. Tabel berikut merangkum pasangan yang paling sering muncul. Cara Nginx menyusun path file ada di bab [Menyajikan File Statis](../../basics/static-files/), dan contoh 502 di bab [Reverse Proxy](../../proxy/reverse-proxy/).
 
 | Status | Pesan di error log | Yang perlu dicek |
 | --- | --- | --- |

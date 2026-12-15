@@ -149,7 +149,7 @@ Cache-Control: public, max-age=31536000, immutable
 Header `nosniff` cuma muncul di `/assets/`. `add_header` diwariskan dari level luar hanya kalau level di dalamnya nggak punya `add_header` sama sekali. Location `/` dan `/build/` punya `add_header` sendiri, jadi semua header dari level server hilang di sana. `expires` bukan `add_header`, makanya `/assets/` aman.
 
 <Aside type="caution">
-Perbaikannya: tulis ulang header dari level server di setiap location yang punya `add_header` sendiri. Supaya nggak lupa, simpan header-header itu di satu file lalu `include` di tiap tempat, seperti di bab [Header Keamanan](../../keamanan/header-keamanan/).
+Perbaikannya: tulis ulang header dari level server di setiap location yang punya `add_header` sendiri. Supaya nggak lupa, simpan header-header itu di satu file lalu `include` di tiap tempat, seperti di bab [Header Keamanan](../../security/security-headers/).
 </Aside>
 
 <Aside type="tip" title="Kalau dikerjakan AI agent">

@@ -111,7 +111,7 @@ Connection: keep-alive
 Location `/` nggak menulis `default_type`, jadi dia mewarisi `text/plain` dari server. Tanpa baris itu di server, nilainya turun dari `http`, yaitu `application/octet-stream`, dan browser bakal mengunduh responsnya sebagai file.
 
 <Aside type="caution">
-Directive yang boleh ditulis berkali-kali, seperti `add_header` dan `proxy_set_header`, punya aturan sendiri. Begitu sebuah location menulis satu saja, semua nilai dari level luar berhenti diwarisi di location itu. Contohnya ada di bab [Cache di Browser](../../performa/cache-browser/).
+Directive yang boleh ditulis berkali-kali, seperti `add_header` dan `proxy_set_header`, punya aturan sendiri. Begitu sebuah location menulis satu saja, semua nilai dari level luar berhenti diwarisi di location itu. Contohnya ada di bab [Cache di Browser](../../performance/browser-cache/).
 </Aside>
 
 ## nginx -t sebelum reload

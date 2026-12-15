@@ -21,13 +21,13 @@ Simpan juga `/etc/nginx` di Git (`sudo git init` di folder itu sudah cukup sebag
 
 ## Yang sudah dibahas di bab lain
 
-- HTTPS dengan pengalihan `return 301 https://$host$request_uri;` dari port 80, lihat [HTTPS](../../keamanan/https/).
-- `server_tokens off;` dan snippet header keamanan dengan `always`, lihat [Header Keamanan](../../keamanan/header-keamanan/).
-- `gzip_types` untuk CSS, JavaScript, dan JSON, plus `expires` untuk aset statis, lihat [Kompresi](../../performa/kompresi/) dan [Cache di Browser](../../performa/cache-browser/).
+- HTTPS dengan pengalihan `return 301 https://$host$request_uri;` dari port 80, lihat [HTTPS](../../security/https/).
+- `server_tokens off;` dan snippet header keamanan dengan `always`, lihat [Header Keamanan](../../security/security-headers/).
+- `gzip_types` untuk CSS, JavaScript, dan JSON, plus `expires` untuk aset statis, lihat [Kompresi](../../performance/compression/) dan [Cache di Browser](../../performance/browser-cache/).
 
 ## Tolak host asing, batasi ukuran, pantau koneksi
 
-Satu file berikut memuat tiga butir baru. Server pertama jadi `default_server` dan menjawab request dengan `Host` yang nggak dikenal pakai `444`, yaitu menutup koneksi tanpa respons, seperti di bab [Server Block](../../dasar/server-block/). Bot yang memindai alamat IP servermu nggak akan sampai ke situs toko. Server kedua membatasi ukuran body, memendekkan timeout, dan membuka halaman `stub_status` khusus untuk localhost.
+Satu file berikut memuat tiga butir baru. Server pertama jadi `default_server` dan menjawab request dengan `Host` yang nggak dikenal pakai `444`, yaitu menutup koneksi tanpa respons, seperti di bab [Server Block](../../basics/server-block/). Bot yang memindai alamat IP servermu nggak akan sampai ke situs toko. Server kedua membatasi ukuran body, memendekkan timeout, dan membuka halaman `stub_status` khusus untuk localhost.
 
 ```nginx title="/etc/nginx/conf.d/shop.conf"
 server {

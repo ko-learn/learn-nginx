@@ -22,12 +22,12 @@ The lessons are located in `src/content/docs/`, with one folder per section:
 
 | Folder | Topics |
 |---|---|
-| `mulai/` | Introduction, installation, configuration structure |
-| `dasar/` | Server blocks, locations, static files, redirects and rewrites |
+| `getting-started/` | Introduction, installation, configuration structure |
+| `basics/` | Server blocks, locations, static files, redirects and rewrites |
 | `proxy/` | Reverse proxying, load balancing, WebSocket and streaming |
-| `performa/` | Compression, browser caching, proxy caching |
-| `keamanan/` | HTTPS, access control and rate limiting, security headers |
-| `operasional/` | Logs and debugging, production checklist |
+| `performance/` | Compression, browser caching, proxy caching |
+| `security/` | HTTPS, access control and rate limiting, security headers |
+| `operations/` | Logs and debugging, production checklist |
 
 The order of chapters in the sidebar is controlled by `sidebar.order` in each file's frontmatter.
 
