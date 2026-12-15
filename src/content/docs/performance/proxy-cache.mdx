@@ -9,6 +9,8 @@ import { Aside } from '@astrojs/starlight/components';
 
 Halaman katalog toko dibangun ulang oleh aplikasi di setiap request, padahal isinya cuma berubah beberapa kali sehari. Dengan proxy cache, Nginx menyimpan respons pertama dari backend lalu menjawab request berikutnya sendiri, tanpa mengganggu aplikasi.
 
+![Cache Nginx menjawab tanpa menyentuh aplikasi](../../../assets/diagrams/proxy-cache.svg)
+
 ## Menyiapkan zona cache
 
 Backend contoh ini menghitung berapa kali dia benar-benar dipanggil, jadi kelihatan kapan yang menjawab Nginx. Dia juga punya saklar: selama ada file `broken` di foldernya, semua jawabannya `503`.

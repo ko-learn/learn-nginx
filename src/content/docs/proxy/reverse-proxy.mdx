@@ -9,6 +9,8 @@ import { Aside } from '@astrojs/starlight/components';
 
 Aplikasi Node, Laravel, atau Go-mu biasanya jalan di port seperti 3000 atau 8000, dan pengunjung nggak perlu tahu soal itu. Nginx menerima request di depan lalu meneruskannya ke aplikasi, dan di situ ada beberapa detail kecil yang sering bikin aplikasi salah membaca request.
 
+![Nginx menerima request lalu meneruskannya ke aplikasi](../../../assets/diagrams/reverse-proxy.svg)
+
 ## proxy_pass pertama
 
 Supaya kelihatan apa yang sebenarnya diterima aplikasi, backend contoh ini cuma membalas dengan path dan beberapa header dari request yang masuk:
