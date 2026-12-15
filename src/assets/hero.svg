@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 380" width="480" height="380">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(105 55% 17%)"/><stop offset="1" stop-color="#0d1117"/></linearGradient></defs>
+<rect x="1" y="1" width="478" height="378" rx="18" fill="url(#bg)" stroke="hsl(105 45% 42%)" stroke-opacity=".6"/>
+<g font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="13">
+<circle cx="56" cy="190" r="26" fill="none" stroke="#30363d"/><text x="38" y="195" fill="#e6edf3" font-size="12">client</text>
+<path d="M84 190 H138" stroke="hsl(105 85% 62%)" stroke-width="2.5"/>
+<rect x="140" y="150" width="104" height="80" rx="14" fill="hsl(105 85% 62%)" fill-opacity=".16" stroke="hsl(105 85% 62%)" stroke-width="2"/><text x="170" y="196" fill="#e6edf3" font-size="15" font-weight="700">nginx</text>
+<path d="M244 190 C 290 190, 290 95, 328 95" fill="none" stroke="hsl(105 85% 62%)" stroke-opacity="0.90" stroke-width="2"/>
+<rect x="330" y="70" width="120" height="50" rx="10" fill="none" stroke="#30363d"/><text x="356" y="100" fill="#e6edf3">:3000</text><circle cx="432" cy="95" r="4" fill="hsl(105 85% 62%)"/>
+<path d="M244 190 C 290 190, 290 195, 328 195" fill="none" stroke="hsl(105 85% 62%)" stroke-opacity="0.70" stroke-width="2"/>
+<rect x="330" y="170" width="120" height="50" rx="10" fill="none" stroke="#30363d"/><text x="356" y="200" fill="#e6edf3">:3001</text><circle cx="432" cy="195" r="4" fill="hsl(105 85% 62%)"/>
+<path d="M244 190 C 290 190, 290 295, 328 295" fill="none" stroke="hsl(105 85% 62%)" stroke-opacity="0.50" stroke-width="2"/>
+<rect x="330" y="270" width="120" height="50" rx="10" fill="none" stroke="#30363d"/><text x="356" y="300" fill="#e6edf3">:3002</text><circle cx="432" cy="295" r="4" fill="hsl(105 85% 62%)"/>
+<text x="150" y="258" fill="#8b949e" font-size="11">proxy_pass</text>
+</g></svg>

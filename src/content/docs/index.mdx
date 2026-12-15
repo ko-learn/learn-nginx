@@ -5,7 +5,8 @@ template: splash
 hero:
   tagline: Belajar Nginx dalam bahasa Indonesia. Tiap konfigurasi diuji dengan nginx -t dan curl, lengkap dengan hasil yang bisa kamu cocokkan.
   image:
-    html: "<div class=\"hero-term\"><div class=\"hero-term__bar\"><i></i><i></i><i></i><span>terminal</span></div><pre>$ curl -H 'Host: coffee.test' http://localhost:8080/\n$ curl http://127.0.0.1:8080/</pre><pre>&lt;h1&gt;Senja Coffee Blog&lt;/h1&gt;\n&lt;h1&gt;Senja Coffee Blog&lt;/h1&gt;</pre><a class=\"hero-term__link\" href=\"basics/server-block/\">Dari bab Server Block</a></div>"
+    file: ../../assets/hero.svg
+    alt: ""
   actions:
     - text: Mulai belajar
       link: getting-started/introduction/
@@ -15,7 +16,7 @@ hero:
       variant: minimal
 ---
 
-import { LinkCard, Steps } from '@astrojs/starlight/components';
+import { Icon, LinkCard, Steps } from '@astrojs/starlight/components';
 
 <div class="home-stats">
 	<div><strong>18</strong><span>bab pendek</span></div>
@@ -27,35 +28,60 @@ import { LinkCard, Steps } from '@astrojs/starlight/components';
 
 <div class="topic-grid">
 <a class="topic" href="getting-started/introduction/" data-section="getting-started" data-total="3">
+<span class="topic__icon" style="--i: 0"><Icon name="rocket" size="1.5rem" /></span>
 <strong class="topic__title">Mulai</strong>
 <span class="topic__desc">Peran Nginx di depan aplikasi, cara memasangnya di Ubuntu atau lewat Docker, dan cara membaca struktur konfigurasinya.</span>
 <span class="topic__meta">3 bab · sekitar 10 menit<em data-progress></em></span>
 </a>
 <a class="topic" href="basics/server-block/" data-section="basics" data-total="4">
+<span class="topic__icon" style="--i: 1"><Icon name="document" size="1.5rem" /></span>
 <strong class="topic__title">Dasar</strong>
 <span class="topic__desc">Server block, <code>location</code>, menyajikan file statis, redirect, dan rewrite.</span>
 <span class="topic__meta">4 bab · sekitar 10 menit<em data-progress></em></span>
 </a>
 <a class="topic" href="proxy/reverse-proxy/" data-section="proxy" data-total="3">
+<span class="topic__icon" style="--i: 2"><Icon name="random" size="1.5rem" /></span>
 <strong class="topic__title">Reverse Proxy</strong>
 <span class="topic__desc">Meneruskan request ke aplikasi, membagi beban ke beberapa backend, serta menangani WebSocket dan streaming.</span>
 <span class="topic__meta">3 bab · sekitar 10 menit<em data-progress></em></span>
 </a>
 <a class="topic" href="performance/compression/" data-section="performance" data-total="3">
+<span class="topic__icon" style="--i: 3"><Icon name="star" size="1.5rem" /></span>
 <strong class="topic__title">Performa</strong>
 <span class="topic__desc">Kompresi, header cache buat browser, dan cache di sisi Nginx.</span>
 <span class="topic__meta">3 bab · sekitar 10 menit<em data-progress></em></span>
 </a>
 <a class="topic" href="security/https/" data-section="security" data-total="3">
+<span class="topic__icon" style="--i: 4"><Icon name="approve-check" size="1.5rem" /></span>
 <strong class="topic__title">Keamanan</strong>
 <span class="topic__desc">HTTPS, pembatasan akses dan rate limit, serta header keamanan.</span>
 <span class="topic__meta">3 bab · sekitar 10 menit<em data-progress></em></span>
 </a>
 <a class="topic" href="operations/log-debug/" data-section="operations" data-total="2">
+<span class="topic__icon" style="--i: 5"><Icon name="setting" size="1.5rem" /></span>
 <strong class="topic__title">Operasional</strong>
 <span class="topic__desc">Membaca log saat ada masalah, dan daftar periksa sebelum konfigurasi naik ke produksi.</span>
 <span class="topic__meta">2 bab · sekitar 5 menit<em data-progress></em></span>
 </a>
+</div>
+
+<div class="home-sample">
+
+<div class="home-sample__text">
+
+## Seperti ini isi babnya
+
+Tiap bab pendek dan berisi contoh yang bisa kamu jalankan sendiri, lengkap dengan output-nya.
+
+- Contoh yang bisa dijalankan dicek otomatis, jadi output di halaman sama dengan hasil sebenarnya.
+- Banyak bab punya catatan "Kalau dikerjakan AI agent", berisi hal konkret yang perlu kamu periksa.
+
+</div>
+
+<div class="hero-term"><div class="hero-term__bar"><i></i><i></i><i></i><span>terminal</span></div><pre>$ curl -H 'Host: coffee.test' http://localhost:8080/
+$ curl http://127.0.0.1:8080/</pre><pre>&lt;h1&gt;Senja Coffee Blog&lt;/h1&gt;
+&lt;h1&gt;Senja Coffee Blog&lt;/h1&gt;</pre><a class="hero-term__link" href="basics/server-block/">Dari bab Server Block</a></div>
+
 </div>
 
 <div class="home-split">
@@ -82,20 +108,7 @@ import { LinkCard, Steps } from '@astrojs/starlight/components';
 
 </div>
 
-<div class="home-split">
-
-<section>
-
-## Setelah belajar di sini
-
-- Menulis konfigurasi server block dan location yang bisa kamu baca ulang enam bulan lagi.
-- Menyajikan file statis, redirect, dan rewrite dengan benar.
-- Memasang reverse proxy, load balancing, dan WebSocket di depan aplikasimu.
-- Mengaktifkan HTTPS, header keamanan, kompresi, dan cache.
-
-</section>
-
-<section>
+<div class="home-path">
 
 ## Jalur belajar
 
@@ -110,8 +123,6 @@ Kalau bingung mau mulai dari mana, ikuti urutan ini. Setiap langkah cuma beberap
 5. Amankan lewat [HTTPS](security/https/) dan [Header Keamanan](security/security-headers/), lalu cek [Checklist Produksi](operations/production-checklist/).
 
 </Steps>
-
-</section>
 
 </div>
 
@@ -185,15 +196,28 @@ Kalau bingung mau mulai dari mana, ikuti urutan ini. Setiap langkah cuma beberap
 
 <section>
 
+## Setelah belajar di sini
+
+- Menulis konfigurasi server block dan location yang bisa kamu baca ulang enam bulan lagi.
+- Menyajikan file statis, redirect, dan rewrite dengan benar.
+- Memasang reverse proxy, load balancing, dan WebSocket di depan aplikasimu.
+- Mengaktifkan HTTPS, header keamanan, kompresi, dan cache.
+
+</section>
+
+<section>
+
 ## Cara pakai situs ini
 
 Contoh di situs ini ditulis untuk Nginx di Ubuntu atau Debian. Kalau kamu memakai Windows atau macOS, bab Instalasi menjelaskan cara menjalankannya lewat WSL atau Docker. Semua contoh memakai port 8080 biar nggak bentrok dengan situs bawaan di port 80. Biasakan menjalankan `sudo nginx -t` sebelum reload, karena perintah itu menangkap kesalahan konfigurasi sebelum sempat mengganggu server yang sedang berjalan.
 
 </section>
 
-<section>
+</div>
 
 ## Pertanyaan umum
+
+<div class="home-faq">
 
 <details>
 <summary>Harus punya server sendiri?</summary>
@@ -215,8 +239,6 @@ Keduanya web server. Nginx dikenal ringan untuk banyak koneksi sekaligus dan ser
 Bagian Operasional menutup materi dengan checklist produksi, jadi kamu tahu apa lagi yang perlu disesuaikan.
 
 </details>
-
-</section>
 
 </div>
 
