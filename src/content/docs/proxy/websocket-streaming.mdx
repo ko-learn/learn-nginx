@@ -19,25 +19,25 @@ const server = http.createServer((req, res) => {
   if (req.url.startsWith('/events')) {
     res.writeHead(200, { 'Content-Type': 'text/event-stream' });
     let n = 0;
-    const kirim = () => {
-      res.write(`data: potongan ${++n}\n\n`);
+    const send = () => {
+      res.write(`data: chunk ${++n}\n\n`);
       if (n === 3) res.end();
-      else setTimeout(kirim, 1000);
+      else setTimeout(send, 1000);
     };
-    kirim();
-  } else if (req.url === '/lambat') {
-    setTimeout(() => res.end('akhirnya selesai\n'), 3000);
-  } else if (req.url.startsWith('/unggah')) {
-    let ukuran = 0;
-    req.on('data', (potongan) => (ukuran += potongan.length));
-    req.on('end', () => res.end(`diterima ${ukuran} byte\n`));
+    send();
+  } else if (req.url === '/slow') {
+    setTimeout(() => res.end('finally done\n'), 3000);
+  } else if (req.url.startsWith('/upload')) {
+    let size = 0;
+    req.on('data', (chunk) => (size += chunk.length));
+    req.on('end', () => res.end(`received ${size} bytes\n`));
   } else {
     res.writeHead(426, { 'Content-Type': 'text/plain' });
-    res.end('endpoint ini khusus WebSocket\n');
+    res.end('this endpoint is WebSocket only\n');
   }
 });
 
-// Jabat tangan WebSocket: balas 101, lalu biarkan koneksinya terbuka.
+// WebSocket handshake: reply 101, then keep the connection open.
 server.on('upgrade', (req, socket) => {
   const accept = crypto.createHash('sha1')
     .update(req.headers['sec-websocket-key'] + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11')
@@ -46,11 +46,11 @@ server.on('upgrade', (req, socket) => {
     `Connection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
 });
 
-server.listen(9001, '127.0.0.1', () => console.log('backend siap di 127.0.0.1:9001'));
+server.listen(9001, '127.0.0.1', () => console.log('backend ready at 127.0.0.1:9001'));
 ```
 
 ```text
-backend siap di 127.0.0.1:9001
+backend ready at 127.0.0.1:9001
 ```
 
 ## WebSocket butuh header Upgrade
@@ -67,7 +67,7 @@ server {
     listen 8080;
     server_name localhost;
 
-    location /ws-polos/ {
+    location /ws-plain/ {
         proxy_pass http://127.0.0.1:9001;
     }
 
@@ -87,7 +87,7 @@ curl nggak bisa mengobrol lewat WebSocket, tapi cukup untuk melihat jabat tangan
 ```bash
 sudo nginx -t && sudo nginx -s reload
 ws=(-H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==')
-curl -si "${ws[@]}" http://localhost:8080/ws-polos/
+curl -si "${ws[@]}" http://localhost:8080/ws-plain/
 echo ---
 timeout 2 curl -siN "${ws[@]}" http://localhost:8080/ws/
 ```
@@ -102,7 +102,7 @@ Content-Type: text/plain
 Transfer-Encoding: chunked
 Connection: keep-alive
 
-endpoint ini khusus WebSocket
+this endpoint is WebSocket only
 ---
 HTTP/1.1 101 Switching Protocols
 Server: nginx/1.28.2
@@ -135,7 +135,7 @@ server {
         proxy_set_header Connection $connection_upgrade;
     }
 
-    location /events-tertahan {
+    location /events-buffered {
         proxy_pass http://127.0.0.1:9001;
     }
 
@@ -144,16 +144,16 @@ server {
         proxy_buffering off;
     }
 
-    location /lambat {
+    location /slow {
         proxy_pass http://127.0.0.1:9001;
         proxy_read_timeout 2s;
     }
 
-    location /unggah {
+    location /upload {
         proxy_pass http://127.0.0.1:9001;
     }
 
-    location /unggah-besar {
+    location /upload-large {
         proxy_pass http://127.0.0.1:9001;
         client_max_body_size 10m;
     }
@@ -175,44 +175,44 @@ Program Node berikut mencatat di detik ke berapa tiap baris tiba. Simpan sebagai
 
 ```js
 const decoder = new TextDecoder();
-for (const path of ['/events-tertahan', '/events']) {
+for (const path of ['/events-buffered', '/events']) {
   console.log(path);
-  const mulai = Date.now();
+  const start = Date.now();
   const res = await fetch(`http://localhost:8080${path}`);
-  for await (const potongan of res.body) {
-    const detik = Math.floor((Date.now() - mulai) / 1000);
-    for (const baris of decoder.decode(potongan).split('\n')) {
-      if (baris) console.log(`  detik ${detik}: ${baris}`);
+  for await (const chunk of res.body) {
+    const second = Math.floor((Date.now() - start) / 1000);
+    for (const line of decoder.decode(chunk).split('\n')) {
+      if (line) console.log(`  second ${second}: ${line}`);
     }
   }
 }
 ```
 
 ```text
-/events-tertahan
-  detik 2: data: potongan 1
-  detik 2: data: potongan 2
-  detik 2: data: potongan 3
+/events-buffered
+  second 2: data: chunk 1
+  second 2: data: chunk 2
+  second 2: data: chunk 3
 /events
-  detik 0: data: potongan 1
-  detik 1: data: potongan 2
-  detik 2: data: potongan 3
+  second 0: data: chunk 1
+  second 1: data: chunk 2
+  second 2: data: chunk 3
 ```
 
-Backend mengirim satu potongan tiap detik. Lewat `/events-tertahan`, ketiganya baru sampai di detik kedua, saat respons selesai. Dengan `proxy_buffering off`, tiap potongan diteruskan begitu tiba. Kalau config Nginx-nya nggak bisa kamu ubah, backend bisa mengirim header `X-Accel-Buffering: no` dengan efek yang sama untuk respons itu saja.
+Backend mengirim satu potongan tiap detik. Lewat `/events-buffered`, ketiganya baru sampai di detik kedua, saat respons selesai. Dengan `proxy_buffering off`, tiap potongan diteruskan begitu tiba. Kalau config Nginx-nya nggak bisa kamu ubah, backend bisa mengirim header `X-Accel-Buffering: no` dengan efek yang sama untuk respons itu saja.
 
 ## proxy_read_timeout
 
-`proxy_read_timeout` membatasi berapa lama Nginx menunggu data berikutnya dari backend. Nilai bawaannya 60 detik, dan hitungannya mulai lagi setiap ada data yang datang, jadi stream yang rutin mengirim potongan aman. Backend `/lambat` butuh tiga detik, sementara location-nya cuma memberi dua:
+`proxy_read_timeout` membatasi berapa lama Nginx menunggu data berikutnya dari backend. Nilai bawaannya 60 detik, dan hitungannya mulai lagi setiap ada data yang datang, jadi stream yang rutin mengirim potongan aman. Backend `/slow` butuh tiga detik, sementara location-nya cuma memberi dua:
 
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/lambat
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/slow
 sudo tail -n 1 /var/log/nginx/error.log
 ```
 
 ```text
 504
-2026/12/11 20:49:02 [error] 15964#15964: *9 upstream timed out (110: Connection timed out) while reading response header from upstream, client: 127.0.0.1, server: localhost, request: "GET /lambat HTTP/1.1", upstream: "http://127.0.0.1:9001/lambat", host: "localhost:8080"
+2026/12/11 20:49:02 [error] 15964#15964: *9 upstream timed out (110: Connection timed out) while reading response header from upstream, client: 127.0.0.1, server: localhost, request: "GET /slow HTTP/1.1", upstream: "http://127.0.0.1:9001/slow", host: "localhost:8080"
 ```
 
 Nginx menyerah dan menjawab `504 Gateway Time-out`. Di produksi, masalahnya biasanya terbalik: laporan berat atau model AI yang berpikir lama sebelum token pertama bisa melewati 60 detik. Naikkan `proxy_read_timeout` hanya di location yang memang butuh, misalnya `300s`. Timeout yang sama juga memutus koneksi WebSocket yang diam lebih lama dari batasnya, kecuali aplikasi mengirim ping secara berkala.
@@ -222,14 +222,14 @@ Nginx menyerah dan menjawab `504 Gateway Time-out`. Di produksi, masalahnya bias
 `client_max_body_size` membatasi besar body request, dan nilai bawaannya cuma `1m`. Foto 2 MB dari kamera HP pun sudah ditolak:
 
 ```bash
-head -c 2M /dev/zero > foto.jpg
-curl -s -w '%{http_code}\n' -o /dev/null --data-binary @foto.jpg http://localhost:8080/unggah
-curl -s --data-binary @foto.jpg http://localhost:8080/unggah-besar
+head -c 2M /dev/zero > photo.jpg
+curl -s -w '%{http_code}\n' -o /dev/null --data-binary @photo.jpg http://localhost:8080/upload
+curl -s --data-binary @photo.jpg http://localhost:8080/upload-large
 ```
 
 ```text
 413
-diterima 2097152 byte
+received 2097152 bytes
 ```
 
 Respons `413` dikirim Nginx sendiri tanpa menghubungi backend. Directive ini bisa ditulis di `http`, `server`, atau `location`, jadi kamu bisa melonggarkannya hanya untuk endpoint upload.

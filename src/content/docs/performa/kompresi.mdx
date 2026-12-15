@@ -13,29 +13,29 @@ Halaman katalog toko kopi kamu berisi ratusan baris HTML, ditambah CSS dan JavaS
 
 `/etc/nginx/nginx.conf` dari paket Ubuntu sudah berisi `gzip on;`. Pengaturan gzip lainnya ada tepat di bawahnya, tapi masih diberi tanda `#`. Hasilnya, gzip memang aktif, tapi cuma untuk tipe default-nya, `text/html`. Siapkan situs dengan tiga file yang cukup besar:
 
-```nginx title="/etc/nginx/conf.d/toko.conf"
+```nginx title="/etc/nginx/conf.d/shop.conf"
 server {
     listen 8080;
     server_name localhost;
-    root /var/www/toko;
+    root /var/www/shop;
 }
 ```
 
 ```bash
-sudo mkdir -p /var/www/toko/assets
-for i in $(seq 1 120); do echo "<li class=\"produk\">Kopi bubuk varian $i, 250 gram</li>"; done | sudo tee /var/www/toko/index.html > /dev/null
-for i in $(seq 1 120); do echo ".produk-$i { margin: 0 auto; padding: 8px; color: #333; }"; done | sudo tee /var/www/toko/assets/gaya.css > /dev/null
-for i in $(seq 1 80); do echo "function hitung$i(a, b) { return a * $i + b; }"; done | sudo tee /var/www/toko/assets/app.js > /dev/null
-wc -c /var/www/toko/index.html /var/www/toko/assets/*
+sudo mkdir -p /var/www/shop/assets
+for i in $(seq 1 120); do echo "<li class=\"product\">Ground coffee variant $i, 250 grams</li>"; done | sudo tee /var/www/shop/index.html > /dev/null
+for i in $(seq 1 120); do echo ".product-$i { margin: 0 auto; padding: 8px; color: #333; }"; done | sudo tee /var/www/shop/assets/style.css > /dev/null
+for i in $(seq 1 80); do echo "function compute$i(a, b) { return a * $i + b; }"; done | sudo tee /var/www/shop/assets/app.js > /dev/null
+wc -c /var/www/shop/index.html /var/www/shop/assets/*
 sudo nginx -t
 sudo nginx -s reload
 ```
 
 ```text
- 6612 /var/www/toko/index.html
- 3742 /var/www/toko/assets/app.js
- 6972 /var/www/toko/assets/gaya.css
-17326 total
+ 7332 /var/www/shop/index.html
+ 3822 /var/www/shop/assets/app.js
+ 7092 /var/www/shop/assets/style.css
+18246 total
 nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
 nginx: configuration file /etc/nginx/nginx.conf test is successful
 ```
@@ -58,30 +58,30 @@ Content-Encoding: gzip
 ```
 
 ```bash
-curl -I -H 'Accept-Encoding: gzip' http://localhost:8080/assets/gaya.css
+curl -I -H 'Accept-Encoding: gzip' http://localhost:8080/assets/style.css
 ```
 
 ```text
 HTTP/1.1 200 OK
 Server: nginx/1.28.2
-Date: Fri, 11 Dec 2026 13:40:05 GMT
+Date: Tue, 15 Dec 2026 05:38:27 GMT
 Content-Type: text/css
-Content-Length: 6972
-Last-Modified: Fri, 11 Dec 2026 13:40:02 GMT
+Content-Length: 7092
+Last-Modified: Tue, 15 Dec 2026 05:38:25 GMT
 Connection: keep-alive
-ETag: "6b1bfd32-1b3c"
+ETag: "6b20d251-1bb4"
 Accept-Ranges: bytes
 ```
 
-Respons HTML membawa `Content-Encoding: gzip` dan kehilangan `Content-Length`, karena Nginx memadatkannya sambil mengirim dan belum tahu ukuran akhirnya. ETag-nya juga berubah jadi versi weak (`W/`). Sementara itu, `gaya.css` dikirim utuh, 6972 byte.
+Respons HTML membawa `Content-Encoding: gzip` dan kehilangan `Content-Length`, karena Nginx memadatkannya sambil mengirim dan belum tahu ukuran akhirnya. ETag-nya juga berubah jadi versi weak (`W/`). Sementara itu, `style.css` dikirim utuh, 7092 byte.
 
 ## Menambah tipe lewat gzip_types
 
-```nginx title="/etc/nginx/conf.d/toko.conf"
+```nginx title="/etc/nginx/conf.d/shop.conf"
 server {
     listen 8080;
     server_name localhost;
-    root /var/www/toko;
+    root /var/www/shop;
 
     gzip_types text/css application/javascript text/javascript application/json image/svg+xml;
     gzip_min_length 256;
@@ -94,7 +94,7 @@ server {
 
 ```bash
 sudo nginx -t && sudo nginx -s reload
-for f in / /assets/gaya.css /assets/app.js; do
+for f in / /assets/style.css /assets/app.js; do
   echo "$f $(curl -s -H 'Accept-Encoding: gzip' http://localhost:8080$f | wc -c)"
 done
 ```
@@ -102,9 +102,9 @@ done
 ```text
 nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
 nginx: configuration file /etc/nginx/nginx.conf test is successful
-/ 376
-/assets/gaya.css 385
-/assets/app.js 426
+/ 382
+/assets/style.css 387
+/assets/app.js 427
 ```
 
 Ketiganya tinggal beberapa ratus byte. Angka ini dramatis karena file contohnya dibuat dari baris yang hampir sama. File sungguhan biasanya menyusut lebih dari separuh, dan itu tetap penghematan besar untuk pengunjung yang memakai data seluler.
@@ -118,17 +118,17 @@ Tiga baris lain di konfigurasi tadi mengatur kapan dan seberapa keras Nginx mema
 - `gzip_vary on` menambah header `Vary: Accept-Encoding`, tanda bagi cache di tengah jalan, misalnya CDN, untuk menyimpan versi terkompresi dan versi biasa secara terpisah.
 
 ```bash
-printf '{"id":7,"nama":"Kopi Toraja","stok":12}' | sudo tee /var/www/toko/assets/kecil.json > /dev/null
-for f in kecil.json gaya.css; do
+printf '{"id":7,"name":"Toraja Coffee","stock":12}' | sudo tee /var/www/shop/assets/small.json > /dev/null
+for f in small.json style.css; do
   echo "== $f"
   curl -sI -H 'Accept-Encoding: gzip' http://localhost:8080/assets/$f | grep -E 'Content-(Length|Encoding)|Vary'
 done
 ```
 
 ```text
-== kecil.json
-Content-Length: 39
-== gaya.css
+== small.json
+Content-Length: 42
+== style.css
 Vary: Accept-Encoding
 Content-Encoding: gzip
 ```
@@ -137,11 +137,11 @@ Content-Encoding: gzip
 
 Memadatkan sambil mengirim berarti kerja ulang di setiap request. Untuk aset yang cuma berubah saat deploy, kompres sekali saat build, lalu biarkan Nginx mengirim file `.gz`-nya langsung:
 
-```nginx title="/etc/nginx/conf.d/toko.conf"
+```nginx title="/etc/nginx/conf.d/shop.conf"
 server {
     listen 8080;
     server_name localhost;
-    root /var/www/toko;
+    root /var/www/shop;
 
     gzip_types text/css application/javascript text/javascript application/json image/svg+xml;
     gzip_min_length 256;
@@ -155,7 +155,7 @@ server {
 ```
 
 ```bash
-sudo gzip -k -9 /var/www/toko/assets/app.js
+sudo gzip -k -9 /var/www/shop/assets/app.js
 sudo nginx -t && sudo nginx -s reload
 curl -I -H 'Accept-Encoding: gzip' http://localhost:8080/assets/app.js
 ```
@@ -165,18 +165,18 @@ nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
 nginx: configuration file /etc/nginx/nginx.conf test is successful
 HTTP/1.1 200 OK
 Server: nginx/1.28.2
-Date: Fri, 11 Dec 2026 13:41:04 GMT
+Date: Tue, 15 Dec 2026 05:33:55 GMT
 Content-Type: application/javascript
-Content-Length: 433
-Last-Modified: Fri, 11 Dec 2026 13:40:54 GMT
+Content-Length: 434
+Last-Modified: Tue, 15 Dec 2026 05:33:47 GMT
 Connection: keep-alive
 Vary: Accept-Encoding
-ETag: "6b1bfd66-1b1"
+ETag: "6b20d13b-1b2"
 Content-Encoding: gzip
 Accept-Ranges: bytes
 ```
 
-`Content-Length: 433` sama persis dengan ukuran `app.js.gz` di disk. Opsi `-k` membuat gzip menyimpan file aslinya, jadi klien yang nggak mendukung gzip tetap menerima `app.js` biasa.
+`Content-Length: 434` sama persis dengan ukuran `app.js.gz` di disk. Opsi `-k` membuat gzip menyimpan file aslinya, jadi klien yang nggak mendukung gzip tetap menerima `app.js` biasa.
 
 <Aside type="caution">
 Nginx nggak membandingkan `app.js.gz` dengan `app.js`. Kalau `app.js` diubah tapi file `.gz`-nya lupa dibuat ulang, pengunjung tetap menerima versi lama. Jadikan `gzip -k` bagian dari langkah build.
@@ -185,11 +185,11 @@ Nginx nggak membandingkan `app.js.gz` dengan `app.js`. Kalau `app.js` diubah tap
 Brotli (`br`) biasanya menghasilkan file lebih kecil daripada gzip, tapi Nginx butuh modul tambahan untuk itu. Tanpa modul itu, request yang cuma menerima `br` dilayani tanpa kompresi:
 
 ```bash
-curl -sI -H 'Accept-Encoding: br' http://localhost:8080/assets/gaya.css | grep -E 'Content-(Length|Encoding)'
+curl -sI -H 'Accept-Encoding: br' http://localhost:8080/assets/style.css | grep -E 'Content-(Length|Encoding)'
 ```
 
 ```text
-Content-Length: 6972
+Content-Length: 7092
 ```
 
 ## Ringkasan

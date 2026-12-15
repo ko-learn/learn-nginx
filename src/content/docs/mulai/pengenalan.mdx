@@ -24,9 +24,9 @@ Nginx (dibaca "engine-x") bisa berdiri sendiri sebagai web server, tapi di keban
 Di server, alurnya kira-kira begini:
 
 ```text
-browser --HTTPS--> Nginx (port 443) --HTTP--> aplikasi (127.0.0.1:3000)
+browser --HTTPS--> Nginx (port 443) --HTTP--> app (127.0.0.1:3000)
                      |
-                     +--> file statis di /var/www/toko
+                     +--> static files in /var/www/shop
 ```
 
 Aplikasi cukup mendengarkan di `127.0.0.1`, jadi nggak bisa dihubungi langsung dari luar server. Pintu masuknya cuma satu, yaitu Nginx.
@@ -38,35 +38,35 @@ const http = require('node:http');
 
 const server = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify({ produk: ['kopi susu', 'roti bakar'], path: req.url }) + '\n');
+  res.end(JSON.stringify({ products: ['milk coffee', 'toast'], path: req.url }) + '\n');
 });
 
 server.listen(9001, '127.0.0.1', () => {
-  console.log('aplikasi jalan di http://127.0.0.1:9001');
+  console.log('app running at http://127.0.0.1:9001');
 });
 ```
 
 ```text
-aplikasi jalan di http://127.0.0.1:9001
+app running at http://127.0.0.1:9001
 ```
 
-```nginx title="/etc/nginx/conf.d/toko.conf"
+```nginx title="/etc/nginx/conf.d/shop.conf"
 server {
     listen 8080;
     server_name localhost;
 
-    # file statis diambil langsung dari disk
-    root /var/www/toko;
+    # static files are served straight from disk
+    root /var/www/shop;
 
-    # request ke /api/ diteruskan ke aplikasi
+    # requests to /api/ are forwarded to the app
     location /api/ {
         proxy_pass http://127.0.0.1:9001;
     }
 }
 ```
 
-```html title="/var/www/toko/index.html"
-<h1>Kedai Kopi Senja</h1>
+```html title="/var/www/shop/index.html"
+<h1>Senja Coffee Shop</h1>
 ```
 
 `nginx -t` mengecek config, dan `nginx -s reload` menyuruh Nginx memakainya. Setelah itu, curl berperan sebagai browser:
@@ -74,13 +74,13 @@ server {
 ```bash
 sudo nginx -t && sudo nginx -s reload
 curl http://localhost:8080/
-curl -i http://localhost:8080/api/produk
+curl -i http://localhost:8080/api/products
 ```
 
 ```text
 nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
 nginx: configuration file /etc/nginx/nginx.conf test is successful
-<h1>Kedai Kopi Senja</h1>
+<h1>Senja Coffee Shop</h1>
 HTTP/1.1 200 OK
 Server: nginx/1.28.2
 Date: Fri, 11 Dec 2026 13:43:09 GMT
@@ -88,10 +88,10 @@ Content-Type: application/json
 Transfer-Encoding: chunked
 Connection: keep-alive
 
-{"produk":["kopi susu","roti bakar"],"path":"/api/produk"}
+{"products":["milk coffee","toast"],"path":"/api/products"}
 ```
 
-Dua request itu masuk lewat port yang sama. Halaman utama diambil Nginx dari `/var/www/toko/index.html`, dan `/api/produk` diteruskan ke Node. Header `Server` di respons kedua ditulis Nginx, walaupun isi JSON-nya dibuat aplikasi. Versi di header itu mengikuti Nginx yang terpasang. Paket Ubuntu 24.04, misalnya, menulis `Server: nginx/1.24.0 (Ubuntu)`.
+Dua request itu masuk lewat port yang sama. Halaman utama diambil Nginx dari `/var/www/shop/index.html`, dan `/api/products` diteruskan ke Node. Header `Server` di respons kedua ditulis Nginx, walaupun isi JSON-nya dibuat aplikasi. Versi di header itu mengikuti Nginx yang terpasang. Paket Ubuntu 24.04, misalnya, menulis `Server: nginx/1.24.0 (Ubuntu)`.
 
 ## Master dan worker
 
@@ -111,7 +111,7 @@ Saat development, server bawaan framework seperti `npm run dev` atau `php artisa
 
 <Aside type="tip" title="Kalau dikerjakan AI agent">
 - Jalankan `sudo nginx -t` sendiri sebelum reload dan pastikan baris terakhirnya berbunyi `test is successful`.
-- Uji tiap URL yang penting dengan `curl -i`, termasuk sub-path seperti `/api/produk/7`, lalu cocokkan status dan isinya dengan yang kamu harapkan.
+- Uji tiap URL yang penting dengan `curl -i`, termasuk sub-path seperti `/api/products/7`, lalu cocokkan status dan isinya dengan yang kamu harapkan.
 - Setelah reload, lihat `sudo tail -n 5 /var/log/nginx/error.log` untuk mencari error baru.
 </Aside>
 

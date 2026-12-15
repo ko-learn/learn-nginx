@@ -13,7 +13,7 @@ Di dalam satu server block, URL yang berbeda sering butuh perlakuan berbeda: `/a
 
 Config berikut sengaja dibuat untuk percobaan. Tiap location menjawab dengan hurufnya sendiri, jadi kelihatan jelas siapa yang menangani sebuah URL:
 
-```nginx title="/etc/nginx/conf.d/kedai.conf"
+```nginx title="/etc/nginx/conf.d/cafe.conf"
 server {
     listen 8080;
     server_name localhost;
@@ -22,19 +22,19 @@ server {
     location = / {                  # A: exact match
         return 200 "A\n";
     }
-    location / {                    # B: prefix, cocok dengan semua URL
+    location / {                    # B: prefix, matches every URL
         return 200 "B\n";
     }
     location /menu/ {               # C: prefix
         return 200 "C\n";
     }
-    location ^~ /menu/foto/ {       # D: prefix yang menutup jalan regex
+    location ^~ /menu/photos/ {       # D: prefix that blocks regex matching
         return 200 "D\n";
     }
-    location ~* \.(jpg|png)$ {      # E: regex, huruf besar dan kecil sama saja
+    location ~* \.(jpg|png)$ {      # E: regex, case-insensitive
         return 200 "E\n";
     }
-    location ~ ^/unggahan/ {        # F: regex, peka huruf besar-kecil
+    location ~ ^/uploads/ {        # F: regex, case-sensitive
         return 200 "F\n";
     }
 }
@@ -55,7 +55,7 @@ Delapan URL berikut menyentuh semua langkah itu:
 
 ```bash
 sudo nginx -t && sudo nginx -s reload
-for url in / /kontak /menu/ /menu/es-kopi /menu/foto/latte.jpg /menu/latte.JPG /unggahan/struk.png /unggahan/data.csv; do
+for url in / /contact /menu/ /menu/iced-coffee /menu/photos/latte.jpg /menu/latte.JPG /uploads/receipt.png /uploads/data.csv; do
   printf '%-22s -> ' "$url"
   curl -s "http://localhost:8080$url"
 done
@@ -65,26 +65,26 @@ done
 nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
 nginx: configuration file /etc/nginx/nginx.conf test is successful
 /                      -> A
-/kontak                -> B
+/contact               -> B
 /menu/                 -> C
-/menu/es-kopi          -> C
-/menu/foto/latte.jpg   -> D
+/menu/iced-coffee      -> C
+/menu/photos/latte.jpg -> D
 /menu/latte.JPG        -> E
-/unggahan/struk.png    -> E
-/unggahan/data.csv     -> F
+/uploads/receipt.png   -> E
+/uploads/data.csv      -> F
 ```
 
 | URL | Dijawab | Alasannya |
 | --- | --- | --- |
 | `/` | A | exact match selalu menang |
-| `/kontak` | B | cuma cocok dengan awalan `/` |
-| `/menu/es-kopi` | C | awalan terpanjang, nggak ada regex yang cocok |
-| `/menu/foto/latte.jpg` | D | awalan terpanjangnya bertanda `^~`, regex dilewati |
+| `/contact` | B | cuma cocok dengan awalan `/` |
+| `/menu/iced-coffee` | C | awalan terpanjang, nggak ada regex yang cocok |
+| `/menu/photos/latte.jpg` | D | awalan terpanjangnya bertanda `^~`, regex dilewati |
 | `/menu/latte.JPG` | E | regex mengalahkan awalan `/menu/` |
-| `/unggahan/struk.png` | E | E dan F sama-sama cocok, E ditulis lebih dulu |
-| `/unggahan/data.csv` | F | cuma F yang cocok |
+| `/uploads/receipt.png` | E | E dan F sama-sama cocok, E ditulis lebih dulu |
+| `/uploads/data.csv` | F | cuma F yang cocok |
 
-Baris `/unggahan/struk.png` yang paling sering bikin bingung. Awalan dan regex nggak pernah bersaing soal panjang. Selama awalan terpanjangnya nggak bertanda `^~`, regex yang cocok selalu menang, dan di antara sesama regex yang menentukan cuma urutan di file.
+Baris `/uploads/receipt.png` yang paling sering bikin bingung. Awalan dan regex nggak pernah bersaing soal panjang. Selama awalan terpanjangnya nggak bertanda `^~`, regex yang cocok selalu menang, dan di antara sesama regex yang menentukan cuma urutan di file.
 
 ## Kesalahan yang sering muncul
 
@@ -93,7 +93,7 @@ Banyak orang mengira location dicek dari atas ke bawah seperti `if`. Untuk locat
 Kesalahan kedua biasanya muncul saat folder aset diam-diam diambil alih regex. Misalnya `location /static/` sudah diberi pengaturan khusus, tapi `location ~* \.(css|js)$` di bawahnya merebut semua file CSS. Tambahkan `^~` di location awalan kalau isinya nggak boleh disentuh regex.
 
 <Aside type="caution">
-Location awalan cuma membandingkan teks. `location /menu` tanpa garis miring di ujung juga cocok dengan `/menuku` dan `/menu-lama`. Tulis `location /menu/` kalau yang kamu maksud memang folder `/menu/`.
+Location awalan cuma membandingkan teks. `location /menu` tanpa garis miring di ujung juga cocok dengan `/menuku` dan `/menu-old`. Tulis `location /menu/` kalau yang kamu maksud memang folder `/menu/`.
 </Aside>
 
 <Aside type="tip" title="Kalau dikerjakan AI agent">

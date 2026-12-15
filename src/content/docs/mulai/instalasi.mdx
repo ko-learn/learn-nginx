@@ -34,34 +34,34 @@ Kalau Docker sudah terpasang, image resmi `nginx` bisa dipakai tanpa memasang ap
 
 ```bash title="Docker"
 mkdir -p conf.d www
-docker run --name belajar-nginx -d -p 8080:8080 -p 8443:8443 \
+docker run --name learn-nginx -d -p 8080:8080 -p 8443:8443 \
   -v "$PWD/conf.d:/etc/nginx/conf.d" -v "$PWD/www:/var/www" nginx:stable
-docker exec belajar-nginx nginx -t
-docker exec belajar-nginx nginx -s reload
+docker exec learn-nginx nginx -t
+docker exec learn-nginx nginx -s reload
 ```
 
-Folder `conf.d` dan `www` di laptopmu muncul di dalam container sebagai `/etc/nginx/conf.d` dan `/var/www`. File yang di situs ini ditulis ke `/etc/nginx/conf.d/halo.conf` cukup kamu simpan di `conf.d/halo.conf`, dan `sudo nginx ...` diganti `docker exec belajar-nginx nginx ...`.
+Folder `conf.d` dan `www` di laptopmu muncul di dalam container sebagai `/etc/nginx/conf.d` dan `/var/www`. File yang di situs ini ditulis ke `/etc/nginx/conf.d/hello.conf` cukup kamu simpan di `conf.d/hello.conf`, dan `sudo nginx ...` diganti `docker exec learn-nginx nginx ...`.
 
 <Aside type="note">
-Image resmi juga membaca `conf.d/*.conf` dari dalam blok `http`, sama seperti Ubuntu, jadi config di situs ini jalan apa adanya. Bedanya, image itu nggak punya folder `sites-available` dan file `proxy_params`, dan log-nya dikirim ke output container, jadi bacanya lewat `docker logs belajar-nginx`. Situs bawaannya di port 80 (`default.conf`) juga ikut hilang, karena folder `conf.d` di container tertutup oleh folder milikmu.
+Image resmi juga membaca `conf.d/*.conf` dari dalam blok `http`, sama seperti Ubuntu, jadi config di situs ini jalan apa adanya. Bedanya, image itu nggak punya folder `sites-available` dan file `proxy_params`, dan log-nya dikirim ke output container, jadi bacanya lewat `docker logs learn-nginx`. Situs bawaannya di port 80 (`default.conf`) juga ikut hilang, karena folder `conf.d` di container tertutup oleh folder milikmu.
 </Aside>
 
 ## Situs pertama di port 8080
 
-Blok kode yang judulnya berupa path, seperti di bawah, berisi isi file di path itu. Simpan dengan editor apa pun, misalnya `sudo nano /etc/nginx/conf.d/halo.conf`. Semua contoh memakai port 8080 biar nggak bentrok dengan situs bawaan Ubuntu yang sudah menempati port 80.
+Blok kode yang judulnya berupa path, seperti di bawah, berisi isi file di path itu. Simpan dengan editor apa pun, misalnya `sudo nano /etc/nginx/conf.d/hello.conf`. Semua contoh memakai port 8080 biar nggak bentrok dengan situs bawaan Ubuntu yang sudah menempati port 80.
 
-```nginx title="/etc/nginx/conf.d/halo.conf"
+```nginx title="/etc/nginx/conf.d/hello.conf"
 server {
     listen 8080;
     server_name localhost;
-    root /var/www/halo;
+    root /var/www/hello;
 }
 ```
 
-```html title="/var/www/halo/index.html"
+```html title="/var/www/hello/index.html"
 <!doctype html>
-<title>Halo</title>
-<h1>Halo dari Nginx</h1>
+<title>Hello</title>
+<h1>Hello from Nginx</h1>
 ```
 
 Sebelum Nginx memakai config baru, cek dulu dengan `nginx -t`, lalu minta Nginx memuatnya ulang. `sudo systemctl reload nginx` juga boleh, hasilnya sama.
@@ -77,17 +77,17 @@ nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
 nginx: configuration file /etc/nginx/nginx.conf test is successful
 HTTP/1.1 200 OK
 Server: nginx/1.28.2
-Date: Fri, 11 Dec 2026 13:43:05 GMT
+Date: Tue, 15 Dec 2026 05:33:07 GMT
 Content-Type: text/html
-Content-Length: 61
-Last-Modified: Fri, 11 Dec 2026 13:43:02 GMT
+Content-Length: 63
+Last-Modified: Tue, 15 Dec 2026 05:33:05 GMT
 Connection: keep-alive
-ETag: "6b1bfde6-3d"
+ETag: "6b20d111-3f"
 Accept-Ranges: bytes
 
 <!doctype html>
-<title>Halo</title>
-<h1>Halo dari Nginx</h1>
+<title>Hello</title>
+<h1>Hello from Nginx</h1>
 ```
 
 Dua baris pertama berasal dari `nginx -t`. Sisanya respons lengkap dari curl: baris status `200 OK`, header, baris kosong, lalu isi `index.html`. `Content-Type: text/html` dipilih Nginx dari ekstensi `.html`, dan `Content-Length` sama dengan ukuran file dalam byte. Kalau yang muncul `Connection refused`, biasanya reload-nya belum jalan atau `nginx -t` gagal.

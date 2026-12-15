@@ -7,17 +7,17 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-Satu VPS kecil sering menampung lebih dari satu situs, misalnya toko online di `toko.test` dan blog di `blog.test`, dua-duanya di IP dan port yang sama. Nginx memilah request ke situs yang benar lewat server block.
+Satu VPS kecil sering menampung lebih dari satu situs, misalnya toko online di `shop.test` dan blog di `blog.test`, dua-duanya di IP dan port yang sama. Nginx memilah request ke situs yang benar lewat server block.
 
 ## listen dan server_name
 
 Tiap situs mendapat block `server` sendiri. `listen` menentukan port yang dijaga, dan `server_name` berisi nama domain yang dilayani block itu. Biar rapi, satu situs satu file:
 
-```nginx title="/etc/nginx/conf.d/toko.conf"
+```nginx title="/etc/nginx/conf.d/shop.conf"
 server {
     listen 8080;
-    server_name toko.test www.toko.test;
-    root /var/www/toko;
+    server_name shop.test www.shop.test;
+    root /var/www/shop;
 }
 ```
 
@@ -29,12 +29,12 @@ server {
 }
 ```
 
-```html title="/var/www/toko/index.html"
-<h1>Toko Kopi Senja</h1>
+```html title="/var/www/shop/index.html"
+<h1>Senja Coffee Shop</h1>
 ```
 
 ```html title="/var/www/blog/index.html"
-<h1>Blog Kopi Senja</h1>
+<h1>Senja Coffee Blog</h1>
 ```
 
 Domain `.test` memang disediakan untuk keperluan uji coba, jadi nggak akan bentrok dengan domain sungguhan.
@@ -45,42 +45,42 @@ Dua block tadi sama-sama menjaga port 8080, jadi port saja nggak cukup untuk mem
 
 ```bash
 sudo nginx -t && sudo nginx -s reload
-curl -H 'Host: toko.test' http://localhost:8080/
-curl -H 'Host: www.toko.test' http://localhost:8080/
+curl -H 'Host: shop.test' http://localhost:8080/
+curl -H 'Host: www.shop.test' http://localhost:8080/
 curl -H 'Host: blog.test' http://localhost:8080/
 ```
 
 ```text
 nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
 nginx: configuration file /etc/nginx/nginx.conf test is successful
-<h1>Toko Kopi Senja</h1>
-<h1>Toko Kopi Senja</h1>
-<h1>Blog Kopi Senja</h1>
+<h1>Senja Coffee Shop</h1>
+<h1>Senja Coffee Shop</h1>
+<h1>Senja Coffee Blog</h1>
 ```
 
-Ketiga request dikirim ke alamat yang sama, tapi jawabannya mengikuti nama di `Host`. `www.toko.test` ikut dilayani toko karena namanya tercantum di `server_name` toko. Di server sungguhan, DNS mengarahkan kedua domain ke IP yang sama. Untuk mencobanya di browser, tambahkan baris `127.0.0.1 toko.test blog.test` ke `/etc/hosts`.
+Ketiga request dikirim ke alamat yang sama, tapi jawabannya mengikuti nama di `Host`. `www.shop.test` ikut dilayani toko karena namanya tercantum di `server_name` toko. Di server sungguhan, DNS mengarahkan kedua domain ke IP yang sama. Untuk mencobanya di browser, tambahkan baris `127.0.0.1 shop.test blog.test` ke `/etc/hosts`.
 
 ## Host yang nggak dikenal
 
 Bagaimana kalau `Host`-nya nggak cocok dengan block mana pun, misalnya orang membuka servermu lewat IP atau lewat domain lain yang kebetulan diarahkan ke situ?
 
 ```bash
-curl -H 'Host: kopi.test' http://localhost:8080/
+curl -H 'Host: coffee.test' http://localhost:8080/
 curl http://127.0.0.1:8080/
 ```
 
 ```text
-<h1>Blog Kopi Senja</h1>
-<h1>Blog Kopi Senja</h1>
+<h1>Senja Coffee Blog</h1>
+<h1>Senja Coffee Blog</h1>
 ```
 
-Dua-duanya dijawab blog. Request yang nggak cocok jatuh ke server default untuk port itu, dan kalau nggak ada yang ditandai, server default-nya block pertama yang dibaca Nginx. File di `conf.d` dibaca urut abjad, jadi `blog.conf` menang atas `toko.conf`. Pilihan yang ditentukan nama file kayak gini gampang berubah tanpa sengaja, jadi lebih aman menandai server default secara eksplisit dengan `default_server` di `listen`.
+Dua-duanya dijawab blog. Request yang nggak cocok jatuh ke server default untuk port itu, dan kalau nggak ada yang ditandai, server default-nya block pertama yang dibaca Nginx. File di `conf.d` dibaca urut abjad, jadi `blog.conf` menang atas `shop.conf`. Pilihan yang ditentukan nama file kayak gini gampang berubah tanpa sengaja, jadi lebih aman menandai server default secara eksplisit dengan `default_server` di `listen`.
 
 ## Menolak host asing dengan 444
 
 Server default yang paling aman biasanya block khusus yang menolak semua request nyasar, terpisah dari situs-situsmu:
 
-```nginx title="/etc/nginx/conf.d/00-tolak.conf"
+```nginx title="/etc/nginx/conf.d/00-reject.conf"
 server {
     listen 8080 default_server;
     server_name _;
@@ -90,7 +90,7 @@ server {
 
 ```bash
 sudo nginx -t && sudo nginx -s reload
-curl -i -H 'Host: kopi.test' http://localhost:8080/
+curl -i -H 'Host: coffee.test' http://localhost:8080/
 curl -H 'Host: blog.test' http://localhost:8080/
 ```
 
@@ -98,7 +98,7 @@ curl -H 'Host: blog.test' http://localhost:8080/
 nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
 nginx: configuration file /etc/nginx/nginx.conf test is successful
 curl: (52) Empty reply from server
-<h1>Blog Kopi Senja</h1>
+<h1>Senja Coffee Blog</h1>
 ```
 
 Kode `444` khusus milik Nginx dan nggak pernah sampai ke klien. Nginx langsung menutup koneksi tanpa mengirim respons apa pun, makanya curl melaporkan `Empty reply from server`. Nama `_` nggak punya arti khusus, cuma nama yang nggak akan pernah cocok dengan domain sungguhan. Block ini jadi penampung karena `default_server`. Situs yang namanya cocok tetap dilayani seperti biasa.

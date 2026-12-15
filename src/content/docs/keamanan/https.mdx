@@ -31,7 +31,7 @@ Garis `-----` itu cuma penanda dari openssl bahwa kuncinya sudah ditulis. `-node
 
 ## Server block HTTPS
 
-```nginx title="/etc/nginx/conf.d/toko.conf"
+```nginx title="/etc/nginx/conf.d/shop.conf"
 server {
     listen 8443 ssl;
     server_name localhost;
@@ -40,7 +40,7 @@ server {
     ssl_certificate_key /etc/nginx/ssl/localhost.key;
     ssl_protocols TLSv1.2 TLSv1.3;
 
-    root /var/www/toko;
+    root /var/www/shop;
 }
 
 server {
@@ -53,8 +53,8 @@ server {
 `ssl` di baris `listen` menyalakan TLS untuk port itu. `ssl_protocols` membatasi koneksi ke TLS 1.2 dan 1.3, karena versi 1.0 dan 1.1 sudah dianggap nggak aman. Server kedua mengalihkan semua request HTTP, dan dibahas sebentar lagi.
 
 ```bash
-sudo mkdir -p /var/www/toko
-echo '<h1>Toko Kopi, sekarang lewat HTTPS</h1>' | sudo tee /var/www/toko/index.html > /dev/null
+sudo mkdir -p /var/www/shop
+echo '<h1>Coffee Shop, now over HTTPS</h1>' | sudo tee /var/www/shop/index.html > /dev/null
 sudo nginx -t && sudo nginx -s reload
 curl -i --cacert /etc/nginx/ssl/localhost.crt https://localhost:8443/
 ```
@@ -64,15 +64,15 @@ nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
 nginx: configuration file /etc/nginx/nginx.conf test is successful
 HTTP/1.1 200 OK
 Server: nginx/1.28.2
-Date: Fri, 11 Dec 2026 13:45:04 GMT
+Date: Tue, 15 Dec 2026 05:32:49 GMT
 Content-Type: text/html
-Content-Length: 41
-Last-Modified: Fri, 11 Dec 2026 13:45:02 GMT
+Content-Length: 37
+Last-Modified: Tue, 15 Dec 2026 05:32:47 GMT
 Connection: keep-alive
-ETag: "6b1bfe5e-29"
+ETag: "6b20d0ff-25"
 Accept-Ranges: bytes
 
-<h1>Toko Kopi, sekarang lewat HTTPS</h1>
+<h1>Coffee Shop, now over HTTPS</h1>
 ```
 
 ## curl --cacert atau -k
@@ -86,12 +86,12 @@ curl -I -k https://localhost:8443/
 ```text
 HTTP/1.1 200 OK
 Server: nginx/1.28.2
-Date: Fri, 11 Dec 2026 13:45:05 GMT
+Date: Tue, 15 Dec 2026 05:32:49 GMT
 Content-Type: text/html
-Content-Length: 41
-Last-Modified: Fri, 11 Dec 2026 13:45:02 GMT
+Content-Length: 37
+Last-Modified: Tue, 15 Dec 2026 05:32:47 GMT
 Connection: keep-alive
-ETag: "6b1bfe5e-29"
+ETag: "6b20d0ff-25"
 Accept-Ranges: bytes
 ```
 
@@ -104,7 +104,7 @@ Accept-Ranges: bytes
 Server di port 8080 menjawab apa pun dengan `301` ke alamat HTTPS, lengkap dengan path dan query string dari `$request_uri`, sama seperti redirect di bab [Redirect dan Rewrite](../../dasar/redirect-rewrite/):
 
 ```bash
-curl -I 'http://localhost:8080/menu?hari=senin'
+curl -I 'http://localhost:8080/menu?day=monday'
 ```
 
 ```text
@@ -114,7 +114,7 @@ Date: Fri, 11 Dec 2026 13:45:05 GMT
 Content-Type: text/html
 Content-Length: 169
 Connection: keep-alive
-Location: https://localhost:8443/menu?hari=senin
+Location: https://localhost:8443/menu?day=monday
 ```
 
 Di server sungguhan, server pengalihnya mendengarkan port 80 dan cukup menulis `return 301 https://$host$request_uri;`. Port 8443 di contoh ini perlu ditulis karena bukan port standar HTTPS.
@@ -123,7 +123,7 @@ Di server sungguhan, server pengalihnya mendengarkan port 80 dan cukup menulis `
 
 HTTP/2 mengirim banyak file sekaligus lewat satu koneksi, dan browser memakainya hanya lewat HTTPS. Tambahkan satu baris di server block HTTPS:
 
-```nginx title="/etc/nginx/conf.d/toko.conf"
+```nginx title="/etc/nginx/conf.d/shop.conf"
 server {
     listen 8443 ssl;
     http2 on;
@@ -133,7 +133,7 @@ server {
     ssl_certificate_key /etc/nginx/ssl/localhost.key;
     ssl_protocols TLSv1.2 TLSv1.3;
 
-    root /var/www/toko;
+    root /var/www/shop;
 }
 
 server {
@@ -166,9 +166,9 @@ Directive `http2 on;` baru ada sejak Nginx 1.25.1. Ubuntu 24.04 memakai Nginx 1.
 
 Untuk domain yang DNS-nya sudah mengarah ke server dan port 80-nya terbuka, certbot bisa meminta sertifikat gratis dari Let's Encrypt dan menuliskannya langsung ke server block yang `server_name`-nya cocok:
 
-```bash title="Server dengan domain"
+```bash title="Server with a domain"
 sudo apt install certbot python3-certbot-nginx
-sudo certbot --nginx -d contoh.com -d www.contoh.com
+sudo certbot --nginx -d example.com -d www.example.com
 sudo certbot renew --dry-run
 ```
 

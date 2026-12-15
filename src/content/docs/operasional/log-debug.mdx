@@ -11,43 +11,43 @@ Pengunjung melapor halaman toko "error", tanpa keterangan lain. Sebelum menebak-
 
 ## Membaca access log
 
-Situs contoh ini sengaja punya beberapa masalah: file yang hilang, folder tanpa `index.html`, backend lambat di `/api/laporan`, dan `/mati/` yang diarahkan ke port tanpa aplikasi.
+Situs contoh ini sengaja punya beberapa masalah: file yang hilang, folder tanpa `index.html`, backend lambat di `/api/report`, dan `/dead/` yang diarahkan ke port tanpa aplikasi.
 
 ```js title="backend-server.js"
 import http from 'node:http';
 
 http.createServer((req, res) => {
-  const jeda = req.url === '/api/laporan' ? 3000 : 150;
-  setTimeout(() => res.end(`selesai ${req.url}\n`), jeda);
-}).listen(9001, '127.0.0.1', () => console.log('backend siap di port 9001'));
+  const delay = req.url === '/api/report' ? 3000 : 150;
+  setTimeout(() => res.end(`done ${req.url}\n`), delay);
+}).listen(9001, '127.0.0.1', () => console.log('backend ready on port 9001'));
 ```
 
 ```text
-backend siap di port 9001
+backend ready on port 9001
 ```
 
-```nginx title="/etc/nginx/conf.d/toko.conf"
+```nginx title="/etc/nginx/conf.d/shop.conf"
 server {
     listen 8080;
     server_name localhost;
-    root /var/www/toko;
+    root /var/www/shop;
 
     location /api/ {
         proxy_pass http://127.0.0.1:9001;
         proxy_read_timeout 2s;
     }
 
-    location /mati/ {
+    location /dead/ {
         proxy_pass http://127.0.0.1:9009;
     }
 }
 ```
 
 ```bash
-sudo mkdir -p /var/www/toko/galeri
-echo '<h1>Toko Kopi</h1>' | sudo tee /var/www/toko/index.html > /dev/null
+sudo mkdir -p /var/www/shop/gallery
+echo '<h1>Coffee Shop</h1>' | sudo tee /var/www/shop/index.html > /dev/null
 sudo nginx -t && sudo nginx -s reload
-for p in / /promo.html /galeri/ /api/stok /api/laporan /mati/; do
+for p in / /promo.html /gallery/ /api/stock /api/report /dead/; do
   curl -s -o /dev/null http://localhost:8080$p
 done
 tail -n 6 /var/log/nginx/access.log
@@ -56,12 +56,12 @@ tail -n 6 /var/log/nginx/access.log
 ```text
 nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
 nginx: configuration file /etc/nginx/nginx.conf test is successful
-127.0.0.1 - - [11/Dec/2026:20:47:39 +0700] "GET / HTTP/1.1" 200 19 "-" "curl/8.7.1"
-127.0.0.1 - - [11/Dec/2026:20:47:39 +0700] "GET /promo.html HTTP/1.1" 404 153 "-" "curl/8.7.1"
-127.0.0.1 - - [11/Dec/2026:20:47:39 +0700] "GET /galeri/ HTTP/1.1" 403 153 "-" "curl/8.7.1"
-127.0.0.1 - - [11/Dec/2026:20:47:40 +0700] "GET /api/stok HTTP/1.1" 200 29 "-" "curl/8.7.1"
-127.0.0.1 - - [11/Dec/2026:20:47:42 +0700] "GET /api/laporan HTTP/1.1" 504 167 "-" "curl/8.7.1"
-127.0.0.1 - - [11/Dec/2026:20:47:42 +0700] "GET /mati/ HTTP/1.1" 502 157 "-" "curl/8.7.1"
+127.0.0.1 - - [15/Dec/2026:12:33:29 +0700] "GET / HTTP/1.1" 200 21 "-" "curl/8.7.1"
+127.0.0.1 - - [15/Dec/2026:12:33:29 +0700] "GET /promo.html HTTP/1.1" 404 153 "-" "curl/8.7.1"
+127.0.0.1 - - [15/Dec/2026:12:33:29 +0700] "GET /gallery/ HTTP/1.1" 403 153 "-" "curl/8.7.1"
+127.0.0.1 - - [15/Dec/2026:12:33:29 +0700] "GET /api/stock HTTP/1.1" 200 27 "-" "curl/8.7.1"
+127.0.0.1 - - [15/Dec/2026:12:33:32 +0700] "GET /api/report HTTP/1.1" 504 167 "-" "curl/8.7.1"
+127.0.0.1 - - [15/Dec/2026:12:33:34 +0700] "GET /dead/ HTTP/1.1" 502 157 "-" "curl/8.7.1"
 ```
 
 Ini format `combined`, default Nginx. Urutannya: IP klien, dua tanda `-` (identitas dan user basic auth yang kosong), waktu, baris request, status, ukuran body dalam byte, `Referer`, lalu `User-Agent`. Status 504 dan 502 di dua baris terakhir sudah memberi petunjuk awal, dan detailnya ada di error log.
@@ -90,18 +90,18 @@ Di server sungguhan, tambahkan `| sort -rn` di ujung perintah pertama supaya sta
 
 Format `combined` nggak mencatat lama proses. `log_format` di context `http` bisa menambahkan `$request_time` (total waktu request) dan `$upstream_response_time` (waktu yang dihabiskan backend):
 
-```nginx title="/etc/nginx/conf.d/toko.conf"
-log_format waktu '$remote_addr "$request" $status rt=$request_time urt=$upstream_response_time';
+```nginx title="/etc/nginx/conf.d/shop.conf"
+log_format timing '$remote_addr "$request" $status rt=$request_time urt=$upstream_response_time';
 log_format json escape=json '{"time":"$time_iso8601","ip":"$remote_addr","uri":"$request_uri","status":$status,"ua":"$http_user_agent"}';
 
 server {
     listen 8080;
     server_name localhost;
-    root /var/www/toko;
+    root /var/www/shop;
 
     access_log /var/log/nginx/access.log;
-    access_log /var/log/nginx/toko-waktu.log waktu;
-    access_log /var/log/nginx/toko.json json;
+    access_log /var/log/nginx/shop-timing.log timing;
+    access_log /var/log/nginx/shop.json json;
 
     location /api/ {
         proxy_pass http://127.0.0.1:9001;
@@ -114,8 +114,8 @@ server {
 
 ```bash
 sudo nginx -t && sudo nginx -s reload
-for p in / /api/stok /api/laporan; do curl -s -o /dev/null http://localhost:8080$p; done
-cat /var/log/nginx/toko-waktu.log
+for p in / /api/stock /api/report; do curl -s -o /dev/null http://localhost:8080$p; done
+cat /var/log/nginx/shop-timing.log
 ```
 
 Angka waktu di mesinmu pasti sedikit berbeda:
@@ -124,18 +124,18 @@ Angka waktu di mesinmu pasti sedikit berbeda:
 nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
 nginx: configuration file /etc/nginx/nginx.conf test is successful
 127.0.0.1 "GET / HTTP/1.1" 200 rt=0.000 urt=-
-127.0.0.1 "GET /api/stok HTTP/1.1" 200 rt=0.157 urt=0.157
-127.0.0.1 "GET /api/laporan HTTP/1.1" 504 rt=2.011 urt=2.011
+127.0.0.1 "GET /api/stock HTTP/1.1" 200 rt=0.157 urt=0.157
+127.0.0.1 "GET /api/report HTTP/1.1" 504 rt=2.011 urt=2.011
 ```
 
-`urt=-` berarti request itu nggak menyentuh backend. Backend `/api/stok` menjawab dalam sekitar 0,15 detik, sementara `/api/laporan` diputus setelah sekitar 2 detik oleh `proxy_read_timeout`. Format JSON lebih mudah dibaca tool seperti Loki atau Elasticsearch, dan `escape=json` memastikan tanda kutip di dalam nilai, misalnya di `User-Agent`, nggak merusak strukturnya:
+`urt=-` berarti request itu nggak menyentuh backend. Backend `/api/stock` menjawab dalam sekitar 0,15 detik, sementara `/api/report` diputus setelah sekitar 2 detik oleh `proxy_read_timeout`. Format JSON lebih mudah dibaca tool seperti Loki atau Elasticsearch, dan `escape=json` memastikan tanda kutip di dalam nilai, misalnya di `User-Agent`, nggak merusak strukturnya:
 
 ```bash
-tail -n 1 /var/log/nginx/toko.json
+tail -n 1 /var/log/nginx/shop.json
 ```
 
 ```text
-{"time":"2026-12-11T20:47:49+07:00","ip":"127.0.0.1","uri":"/api/laporan","status":504,"ua":"curl/8.7.1"}
+{"time":"2026-12-11T20:47:49+07:00","ip":"127.0.0.1","uri":"/api/report","status":504,"ua":"curl/8.7.1"}
 ```
 
 ## Error log dan level-nya
@@ -147,11 +147,11 @@ grep '\[error\]' /var/log/nginx/error.log
 ```
 
 ```text
-2026/12/11 20:47:39 [error] 2841#2841: *2 open() "/var/www/toko/promo.html" failed (2: No such file or directory), client: 127.0.0.1, server: localhost, request: "GET /promo.html HTTP/1.1", host: "localhost:8080"
-2026/12/11 20:47:39 [error] 2841#2841: *3 directory index of "/var/www/toko/galeri/" is forbidden, client: 127.0.0.1, server: localhost, request: "GET /galeri/ HTTP/1.1", host: "localhost:8080"
-2026/12/11 20:47:42 [error] 2841#2841: *6 upstream timed out (110: Connection timed out) while reading response header from upstream, client: 127.0.0.1, server: localhost, request: "GET /api/laporan HTTP/1.1", upstream: "http://127.0.0.1:9001/api/laporan", host: "localhost:8080"
-2026/12/11 20:47:42 [error] 2841#2841: *8 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: localhost, request: "GET /mati/ HTTP/1.1", upstream: "http://127.0.0.1:9009/mati/", host: "localhost:8080"
-2026/12/11 20:47:49 [error] 2907#2907: *13 upstream timed out (110: Connection timed out) while reading response header from upstream, client: 127.0.0.1, server: localhost, request: "GET /api/laporan HTTP/1.1", upstream: "http://127.0.0.1:9001/api/laporan", host: "localhost:8080"
+2026/12/11 20:47:39 [error] 2841#2841: *2 open() "/var/www/shop/promo.html" failed (2: No such file or directory), client: 127.0.0.1, server: localhost, request: "GET /promo.html HTTP/1.1", host: "localhost:8080"
+2026/12/11 20:47:39 [error] 2841#2841: *3 directory index of "/var/www/shop/gallery/" is forbidden, client: 127.0.0.1, server: localhost, request: "GET /gallery/ HTTP/1.1", host: "localhost:8080"
+2026/12/11 20:47:42 [error] 2841#2841: *6 upstream timed out (110: Connection timed out) while reading response header from upstream, client: 127.0.0.1, server: localhost, request: "GET /api/report HTTP/1.1", upstream: "http://127.0.0.1:9001/api/report", host: "localhost:8080"
+2026/12/11 20:47:42 [error] 2841#2841: *8 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: localhost, request: "GET /dead/ HTTP/1.1", upstream: "http://127.0.0.1:9009/dead/", host: "localhost:8080"
+2026/12/11 20:47:49 [error] 2907#2907: *13 upstream timed out (110: Connection timed out) while reading response header from upstream, client: 127.0.0.1, server: localhost, request: "GET /api/report HTTP/1.1", upstream: "http://127.0.0.1:9001/api/report", host: "localhost:8080"
 ```
 
 Tiap baris menyebut penyebabnya dengan cukup jelas. Tabel berikut merangkum pasangan yang paling sering muncul. Cara Nginx menyusun path file ada di bab [Menyajikan File Statis](../../dasar/file-statis/), dan contoh 502 di bab [Reverse Proxy](../../proxy/reverse-proxy/).

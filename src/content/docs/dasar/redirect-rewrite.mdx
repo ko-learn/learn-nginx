@@ -11,32 +11,32 @@ Halaman promo pindah alamat, tapi link lamanya sudah tersebar di grup WhatsApp p
 
 ## Redirect dengan return
 
-Cara paling sederhana memindahkan sebuah URL: `return` dengan kode 301 atau 302. Di depan domain utama, `www.kedai.test` cukup punya server block kecil yang mengarahkan semua request ke domain tanpa `www`:
+Cara paling sederhana memindahkan sebuah URL: `return` dengan kode 301 atau 302. Di depan domain utama, `www.cafe.test` cukup punya server block kecil yang mengarahkan semua request ke domain tanpa `www`:
 
 ```nginx title="/etc/nginx/conf.d/www.conf"
 server {
     listen 8080;
-    server_name www.kedai.test;
-    return 301 $scheme://kedai.test:$server_port$request_uri;
+    server_name www.cafe.test;
+    return 301 $scheme://cafe.test:$server_port$request_uri;
 }
 ```
 
-```nginx title="/etc/nginx/conf.d/kedai.conf"
+```nginx title="/etc/nginx/conf.d/cafe.conf"
 server {
     listen 8080;
-    server_name kedai.test localhost;
-    root /var/www/kedai;
+    server_name cafe.test localhost;
+    root /var/www/cafe;
     default_type text/plain;
 
-    location = /promo-lama {
+    location = /old-promo {
         return 301 /promo$is_args$args;
     }
 
     location = /promo {
-        return 200 "promo minggu ini\n";
+        return 200 "this week's promo\n";
     }
 
-    location /cek/ {
+    location /check/ {
         return 200 "host=$host\nuri=$uri\nrequest_uri=$request_uri\n";
     }
 }
@@ -44,7 +44,7 @@ server {
 
 ```bash
 sudo nginx -t && sudo nginx -s reload
-curl -I 'http://localhost:8080/promo-lama?kode=KOPI10'
+curl -I 'http://localhost:8080/old-promo?code=COFFEE10'
 ```
 
 ```text
@@ -55,11 +55,11 @@ Server: nginx/1.28.2
 Date: Fri, 11 Dec 2026 13:45:51 GMT
 Content-Type: text/html
 Content-Length: 169
-Location: http://localhost:8080/promo?kode=KOPI10
+Location: http://localhost:8080/promo?code=COFFEE10
 Connection: keep-alive
 ```
 
-Browser yang menerima respons ini langsung membuka alamat di header `Location`. URL relatif `/promo` diubah Nginx jadi alamat lengkap memakai nama host dan port dari request. `$is_args$args` menyambung query string `?kode=KOPI10`. Tanpa itu, `return` cuma mengirim teks yang kamu tulis, dan kode promonya hilang di tengah jalan.
+Browser yang menerima respons ini langsung membuka alamat di header `Location`. URL relatif `/promo` diubah Nginx jadi alamat lengkap memakai nama host dan port dari request. `$is_args$args` menyambung query string `?code=COFFEE10`. Tanpa itu, `return` cuma mengirim teks yang kamu tulis, dan kode promonya hilang di tengah jalan.
 
 Kode 301 berarti pindah permanen, dan browser boleh menyimpannya lama sekali. Kalau ternyata salah tujuan, pengunjung lama bisa terus diarahkan ke tempat yang keliru. Pakai 302 selama masih mencoba, dan ganti ke 301 setelah yakin.
 
@@ -68,13 +68,13 @@ Kode 301 berarti pindah permanen, dan browser boleh menyimpannya lama sekali. Ka
 Dua variabel ini sering tertukar. `$request_uri` berisi URL persis seperti yang dikirim klien, lengkap dengan query string. `$uri` berisi path yang sudah dirapikan Nginx: karakter seperti `%20` diterjemahkan, query string dibuang, dan nilainya bisa berubah setelah rewrite.
 
 ```bash
-curl 'http://localhost:8080/cek/kopi%20susu?ukuran=besar'
+curl 'http://localhost:8080/check/milk%20coffee?size=large'
 ```
 
 ```text
 host=localhost
-uri=/cek/kopi susu
-request_uri=/cek/kopi%20susu?ukuran=besar
+uri=/check/milk coffee
+request_uri=/check/milk%20coffee?size=large
 ```
 
 Untuk redirect, `$request_uri` hampir selalu yang kamu butuhkan, karena query string-nya ikut terbawa tanpa diubah.
@@ -84,14 +84,14 @@ Untuk redirect, `$request_uri` hampir selalu yang kamu butuhkan, karena query st
 Server `www.conf` di atas sudah bekerja. Uji dengan header `Host`, dan pakai `%{redirect_url}` biar curl cuma mencetak status dan tujuannya:
 
 ```bash
-curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' -H 'Host: www.kedai.test' 'http://localhost:8080/menu?hal=2'
+curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' -H 'Host: www.cafe.test' 'http://localhost:8080/menu?page=2'
 ```
 
 ```text
-301 http://kedai.test:8080/menu?hal=2
+301 http://cafe.test:8080/menu?page=2
 ```
 
-`$scheme` bernilai `http` atau `https` sesuai request yang masuk, dan `$server_port` dipakai karena contoh ini berjalan di port 8080. Di server sungguhan yang memakai port 80 dan 443, bagian port itu dibuang, misalnya `return 301 https://kedai.test$request_uri;`.
+`$scheme` bernilai `http` atau `https` sesuai request yang masuk, dan `$server_port` dipakai karena contoh ini berjalan di port 8080. Di server sungguhan yang memakai port 80 dan 443, bagian port itu dibuang, misalnya `return 301 https://cafe.test$request_uri;`.
 
 ## rewrite dan flag-nya
 
@@ -101,54 +101,54 @@ curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' -H 'Host: www.kedai.tes
 - `break` tetap di location yang sama dan melanjutkan dengan URL baru.
 - `redirect` dan `permanent` mengirim redirect 302 dan 301 ke browser.
 
-```nginx title="/etc/nginx/conf.d/kedai.conf"
+```nginx title="/etc/nginx/conf.d/cafe.conf"
 server {
     listen 8080;
-    server_name kedai.test localhost;
-    root /var/www/kedai;
+    server_name cafe.test localhost;
+    root /var/www/cafe;
     default_type text/plain;
 
-    location /lama/ {
-        rewrite ^/lama/(.*)$ /baru/$1 last;
+    location /old/ {
+        rewrite ^/old/(.*)$ /new/$1 last;
     }
 
-    location /arsip/ {
-        rewrite ^/arsip/(.*)$ /baru/$1 break;
+    location /archive/ {
+        rewrite ^/archive/(.*)$ /new/$1 break;
     }
 
-    location /baru/ {
-        return 200 "dijawab location /baru/, uri=$uri request_uri=$request_uri\n";
+    location /new/ {
+        return 200 "served by location /new/, uri=$uri request_uri=$request_uri\n";
     }
 
     location /blog/ {
-        rewrite ^/blog/(\d+)$ /artikel/$1 permanent;
+        rewrite ^/blog/(\d+)$ /article/$1 permanent;
     }
 }
 ```
 
-```txt title="/var/www/kedai/baru/menu.txt"
-isi file /var/www/kedai/baru/menu.txt
+```txt title="/var/www/cafe/new/menu.txt"
+contents of file /var/www/cafe/new/menu.txt
 ```
 
 ```bash
 sudo nginx -t && sudo nginx -s reload
-curl http://localhost:8080/lama/menu.txt
-curl http://localhost:8080/arsip/menu.txt
+curl http://localhost:8080/old/menu.txt
+curl http://localhost:8080/archive/menu.txt
 curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' http://localhost:8080/blog/12
 ```
 
 ```text
 nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
 nginx: configuration file /etc/nginx/nginx.conf test is successful
-dijawab location /baru/, uri=/baru/menu.txt request_uri=/lama/menu.txt
-isi file /var/www/kedai/baru/menu.txt
-301 http://localhost:8080/artikel/12
+served by location /new/, uri=/new/menu.txt request_uri=/old/menu.txt
+contents of file /var/www/cafe/new/menu.txt
+301 http://localhost:8080/article/12
 ```
 
-Dengan `last`, URL `/baru/menu.txt` dicarikan location baru, jadi yang menjawab location `/baru/`. Dengan `break`, Nginx tetap di `/arsip/` dan mengirim file `/var/www/kedai/baru/menu.txt` dari disk. `$request_uri` tetap menyimpan URL asli `/lama/menu.txt`, dan inilah yang bikin variabel itu cocok untuk redirect.
+Dengan `last`, URL `/new/menu.txt` dicarikan location baru, jadi yang menjawab location `/new/`. Dengan `break`, Nginx tetap di `/archive/` dan mengirim file `/var/www/cafe/new/menu.txt` dari disk. `$request_uri` tetap menyimpan URL asli `/old/menu.txt`, dan inilah yang bikin variabel itu cocok untuk redirect.
 
 <Aside type="tip">
-Kalau tujuannya cuma redirect, `return` lebih mudah dibaca daripada `rewrite`. Regex pun bisa ditaruh di location-nya: `location ~ ^/blog/(\d+)$ { return 301 /artikel/$1; }` hasilnya sama dengan contoh `/blog/` di atas. Simpan `rewrite` untuk perubahan URL internal dengan `last` atau `break`.
+Kalau tujuannya cuma redirect, `return` lebih mudah dibaca daripada `rewrite`. Regex pun bisa ditaruh di location-nya: `location ~ ^/blog/(\d+)$ { return 301 /article/$1; }` hasilnya sama dengan contoh `/blog/` di atas. Simpan `rewrite` untuk perubahan URL internal dengan `last` atau `break`.
 </Aside>
 
 ## Ringkasan

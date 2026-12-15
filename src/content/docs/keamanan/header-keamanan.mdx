@@ -17,7 +17,7 @@ Di bab-bab sebelumnya, header `Server` selalu berisi nomor versi, misalnya `ngin
 
 Header keamanan ditulis sekali di sebuah snippet, lalu di-`include` di tempat yang membutuhkannya. Ubuntu menyediakan folder `/etc/nginx/snippets/` untuk file semacam ini:
 
-```nginx title="/etc/nginx/snippets/header-keamanan.conf"
+```nginx title="/etc/nginx/snippets/security-headers.conf"
 add_header X-Content-Type-Options "nosniff" always;
 add_header X-Frame-Options "DENY" always;
 add_header Referrer-Policy "strict-origin-when-cross-origin" always;
@@ -29,26 +29,26 @@ add_header Content-Security-Policy "default-src 'self'; frame-ancestors 'none'" 
 - `Referrer-Policy` membatasi informasi URL asal yang ikut terkirim saat pengunjung mengklik link ke situs lain.
 - `Content-Security-Policy` dengan `default-src 'self'` cuma mengizinkan script, CSS, gambar, dan font dari domainmu sendiri.
 
-```nginx title="/etc/nginx/conf.d/toko.conf"
+```nginx title="/etc/nginx/conf.d/shop.conf"
 server {
     listen 8080;
     server_name localhost;
-    root /var/www/toko;
+    root /var/www/shop;
     server_tokens off;
 
-    include /etc/nginx/snippets/header-keamanan.conf;
+    include /etc/nginx/snippets/security-headers.conf;
 
     location /assets/ {
-        include /etc/nginx/snippets/header-keamanan.conf;
+        include /etc/nginx/snippets/security-headers.conf;
         add_header Cache-Control "max-age=3600";
     }
 }
 ```
 
 ```bash
-sudo mkdir -p /var/www/toko/assets
-echo '<h1>Toko Kopi</h1>' | sudo tee /var/www/toko/index.html > /dev/null
-echo 'body { color: #333; }' | sudo tee /var/www/toko/assets/gaya.css > /dev/null
+sudo mkdir -p /var/www/shop/assets
+echo '<h1>Coffee Shop</h1>' | sudo tee /var/www/shop/index.html > /dev/null
+echo 'body { color: #333; }' | sudo tee /var/www/shop/assets/style.css > /dev/null
 sudo nginx -t && sudo nginx -s reload
 curl -I http://localhost:8080/
 ```
@@ -58,12 +58,12 @@ nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
 nginx: configuration file /etc/nginx/nginx.conf test is successful
 HTTP/1.1 200 OK
 Server: nginx
-Date: Fri, 11 Dec 2026 13:46:59 GMT
+Date: Tue, 15 Dec 2026 05:32:45 GMT
 Content-Type: text/html
-Content-Length: 19
-Last-Modified: Fri, 11 Dec 2026 13:46:57 GMT
+Content-Length: 21
+Last-Modified: Tue, 15 Dec 2026 05:32:43 GMT
 Connection: keep-alive
-ETag: "6b1bfed1-13"
+ETag: "6b20d0fb-15"
 X-Content-Type-Options: nosniff
 X-Frame-Options: DENY
 Referrer-Policy: strict-origin-when-cross-origin
@@ -80,7 +80,7 @@ CSP yang ketat bisa mematikan script inline, font dari CDN, atau widget pihak ke
 Tanpa `always`, `add_header` cuma bekerja untuk status sukses dan redirect seperti 200, 204, 301, 302, dan 304. Halaman 404 atau 500 justru sering jadi sasaran, jadi header keamanan sebaiknya ikut di sana. Location `/assets/` di atas punya `Cache-Control` tanpa `always`, dan bedanya kelihatan di file yang nggak ada:
 
 ```bash
-curl -i http://localhost:8080/assets/hilang.css
+curl -i http://localhost:8080/assets/missing.css
 ```
 
 ```text
@@ -111,7 +111,7 @@ Keempat header keamanan tetap muncul di respons 404, `Cache-Control` nggak. Hala
 Kenapa `/assets/` meng-`include` snippet itu lagi? Begitu sebuah location punya `add_header` sendiri, semua `add_header` dari level server berhenti diwariskan ke sana, seperti yang dibahas di bab [Cache di Browser](../../performa/cache-browser/). Dengan snippet, mengulangnya cukup satu baris:
 
 ```bash
-curl -sI http://localhost:8080/assets/gaya.css | grep -E 'X-Frame|Cache-Control'
+curl -sI http://localhost:8080/assets/style.css | grep -E 'X-Frame|Cache-Control'
 ```
 
 ```text

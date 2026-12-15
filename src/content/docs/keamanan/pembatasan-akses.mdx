@@ -7,26 +7,26 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-Panel `/admin/` toko cuma perlu dibuka dari jaringan kantor, folder `/dapur/` khusus untuk kasir, dan halaman login terus dicoba bot yang menebak password. Ketiganya bisa diredam di Nginx sebelum request sampai ke aplikasi.
+Panel `/admin/` toko cuma perlu dibuka dari jaringan kantor, folder `/kitchen/` khusus untuk kasir, dan halaman login terus dicoba bot yang menebak password. Ketiganya bisa diredam di Nginx sebelum request sampai ke aplikasi.
 
 ## Satu konfigurasi untuk semua contoh
 
-```nginx title="/etc/nginx/conf.d/toko.conf"
+```nginx title="/etc/nginx/conf.d/shop.conf"
 limit_req_zone $binary_remote_addr zone=login:10m rate=10r/m;
-limit_conn_zone $binary_remote_addr zone=unduh:10m;
+limit_conn_zone $binary_remote_addr zone=download:10m;
 
 server {
     listen 8080;
     server_name localhost;
-    root /var/www/toko;
+    root /var/www/shop;
 
     location /admin/ {
         allow 192.168.1.0/24;
         deny all;
     }
 
-    location /dapur/ {
-        auth_basic "Dapur Toko";
+    location /kitchen/ {
+        auth_basic "Shop Kitchen";
         auth_basic_user_file /etc/nginx/.htpasswd;
     }
 
@@ -35,8 +35,8 @@ server {
         limit_req_status 429;
     }
 
-    location /unduhan/ {
-        limit_conn unduh 1;
+    location /downloads/ {
+        limit_conn download 1;
         limit_rate 20k;
     }
 }
@@ -45,18 +45,18 @@ server {
 File password untuk basic auth dibuat dengan `openssl passwd -apr1`. Hasilnya berbeda setiap kali karena memakai salt acak, jadi contoh di bawah cuma menampilkan awal barisnya:
 
 ```bash
-sudo mkdir -p /var/www/toko/admin /var/www/toko/dapur /var/www/toko/login /var/www/toko/unduhan
-echo 'panel admin' | sudo tee /var/www/toko/admin/index.html > /dev/null
-echo 'resep rahasia' | sudo tee /var/www/toko/dapur/index.html > /dev/null
-echo 'form login' | sudo tee /var/www/toko/login/index.html > /dev/null
-head -c 60000 /dev/zero | sudo tee /var/www/toko/unduhan/katalog.pdf > /dev/null
-echo "kasir:$(openssl passwd -apr1 'kopi-susu-2026')" | sudo tee /etc/nginx/.htpasswd > /dev/null
+sudo mkdir -p /var/www/shop/admin /var/www/shop/kitchen /var/www/shop/login /var/www/shop/downloads
+echo 'admin panel' | sudo tee /var/www/shop/admin/index.html > /dev/null
+echo 'secret recipe' | sudo tee /var/www/shop/kitchen/index.html > /dev/null
+echo 'login form' | sudo tee /var/www/shop/login/index.html > /dev/null
+head -c 60000 /dev/zero | sudo tee /var/www/shop/downloads/catalog.pdf > /dev/null
+echo "cashier:$(openssl passwd -apr1 'milk-coffee-2026')" | sudo tee /etc/nginx/.htpasswd > /dev/null
 cut -c1-12 /etc/nginx/.htpasswd
 sudo nginx -t && sudo nginx -s reload
 ```
 
 ```text
-kasir:$apr1$
+cashier:$apr
 nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
 nginx: configuration file /etc/nginx/nginx.conf test is successful
 ```
@@ -86,9 +86,9 @@ Pesan `access forbidden by rule` di error log membedakan penolakan ini dari 403 
 ## Password dengan basic auth
 
 ```bash
-curl -I http://localhost:8080/dapur/
-curl -s -o /dev/null -w '%{http_code}\n' -u kasir:salah http://localhost:8080/dapur/
-curl -u kasir:kopi-susu-2026 http://localhost:8080/dapur/
+curl -I http://localhost:8080/kitchen/
+curl -s -o /dev/null -w '%{http_code}\n' -u cashier:wrong http://localhost:8080/kitchen/
+curl -u cashier:milk-coffee-2026 http://localhost:8080/kitchen/
 ```
 
 ```text
@@ -98,10 +98,10 @@ Date: Fri, 11 Dec 2026 13:46:23 GMT
 Content-Type: text/html
 Content-Length: 179
 Connection: keep-alive
-WWW-Authenticate: Basic realm="Dapur Toko"
+WWW-Authenticate: Basic realm="Shop Kitchen"
 
 401
-resep rahasia
+secret recipe
 ```
 
 Tanpa password, Nginx membalas `401` dengan header `WWW-Authenticate`, dan browser akan memunculkan kotak login. Basic auth cuma meng-encode password dengan base64, jadi pasang hanya di situs yang sudah memakai [HTTPS](../https/). Kalau kamu menjalankan `openssl passwd -apr1` tanpa argumen password, openssl akan menanyakannya, sehingga password itu nggak tersimpan di history shell.
@@ -131,18 +131,18 @@ Empat request pertama lolos, yaitu satu jatah normal ditambah tiga burst. Dua si
 
 ## Membatasi koneksi dengan limit_conn
 
-`limit_conn` menghitung koneksi yang sedang berjalan, bukan jumlah request per menit. Dengan `limit_conn unduh 1`, satu IP cuma boleh mengunduh satu file sekaligus, dan `limit_rate 20k` membuat unduhan 60 KB tadi berlangsung sekitar tiga detik:
+`limit_conn` menghitung koneksi yang sedang berjalan, bukan jumlah request per menit. Dengan `limit_conn download 1`, satu IP cuma boleh mengunduh satu file sekaligus, dan `limit_rate 20k` membuat unduhan 60 KB tadi berlangsung sekitar tiga detik:
 
 ```bash
-curl -s -o /dev/null -w 'pertama: %{http_code}\n' http://localhost:8080/unduhan/katalog.pdf &
+curl -s -o /dev/null -w 'first: %{http_code}\n' http://localhost:8080/downloads/catalog.pdf &
 sleep 1
-curl -s -o /dev/null -w 'kedua: %{http_code}\n' http://localhost:8080/unduhan/katalog.pdf
+curl -s -o /dev/null -w 'second: %{http_code}\n' http://localhost:8080/downloads/catalog.pdf
 wait
 ```
 
 ```text
-kedua: 503
-pertama: 200
+second: 503
+first: 200
 ```
 
 Unduhan kedua ditolak dengan `503`, status default untuk `limit_conn`, sementara unduhan pertama selesai normal.

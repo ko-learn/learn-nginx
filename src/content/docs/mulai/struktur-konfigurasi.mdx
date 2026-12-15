@@ -14,11 +14,11 @@ Folder `/etc/nginx` berisi belasan file, dan sekilas semuanya tampak penting. Un
 Satu baris perintah di config disebut directive: nama, parameter, lalu titik koma. Directive yang diikuti kurung kurawal disebut block, dan isi kurung itu jadi context tersendiri. Begini kerangka `nginx.conf` bawaan Ubuntu setelah komentar dan sebagian baris dibuang:
 
 ```nginx
-user www-data;                  # context main: di luar semua block
+user www-data;                  # context main: outside every block
 worker_processes auto;
 
 events {
-    worker_connections 768;     # context events: urusan koneksi
+    worker_connections 768;     # context events: connection settings
 }
 
 http {
@@ -55,7 +55,7 @@ Yang perlu kamu kenal:
 - `snippets/` dan `proxy_params`, potongan config siap pakai untuk di-`include`.
 
 ```bash title="Ubuntu"
-sudo ln -s /etc/nginx/sites-available/toko /etc/nginx/sites-enabled/
+sudo ln -s /etc/nginx/sites-available/shop /etc/nginx/sites-enabled/
 ```
 
 Menonaktifkan situs cukup dengan menghapus symlink di `sites-enabled`, dan file aslinya tetap aman.
@@ -64,19 +64,19 @@ Menonaktifkan situs cukup dengan menghapus symlink di `sites-enabled`, dan file 
 
 Directive yang ditulis di context luar berlaku juga di context dalamnya, kecuali ditimpa. Contoh berikut memakai `default_type`, yang menentukan `Content-Type` untuk respons dari `return`:
 
-```nginx title="/etc/nginx/conf.d/catatan.conf"
+```nginx title="/etc/nginx/conf.d/notes.conf"
 server {
     listen 8080;
     server_name localhost;
-    default_type text/plain;            # menimpa nilai dari http
+    default_type text/plain;            # overrides the value from http
 
     location / {
-        return 200 "halaman utama\n";
+        return 200 "main page\n";
     }
 
     location /data {
-        default_type application/json;  # menimpa nilai dari server
-        return 200 '{"stok": 12}\n';
+        default_type application/json;  # overrides the value from server
+        return 200 '{"stock": 12}\n';
     }
 }
 ```
@@ -92,20 +92,20 @@ nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
 nginx: configuration file /etc/nginx/nginx.conf test is successful
 HTTP/1.1 200 OK
 Server: nginx/1.28.2
-Date: Fri, 11 Dec 2026 13:43:13 GMT
+Date: Tue, 15 Dec 2026 05:33:14 GMT
 Content-Type: text/plain
+Content-Length: 10
+Connection: keep-alive
+
+main page
+HTTP/1.1 200 OK
+Server: nginx/1.28.2
+Date: Tue, 15 Dec 2026 05:33:15 GMT
+Content-Type: application/json
 Content-Length: 14
 Connection: keep-alive
 
-halaman utama
-HTTP/1.1 200 OK
-Server: nginx/1.28.2
-Date: Fri, 11 Dec 2026 13:43:14 GMT
-Content-Type: application/json
-Content-Length: 13
-Connection: keep-alive
-
-{"stok": 12}
+{"stock": 12}
 ```
 
 Location `/` nggak menulis `default_type`, jadi dia mewarisi `text/plain` dari server. Tanpa baris itu di server, nilainya turun dari `http`, yaitu `application/octet-stream`, dan browser bakal mengunduh responsnya sebagai file.
@@ -118,14 +118,14 @@ Directive yang boleh ditulis berkali-kali, seperti `add_header` dan `proxy_set_h
 
 Satu titik koma yang hilang cukup untuk bikin config ditolak. Di versi rusak berikut, `listen 8080` lupa diberi titik koma:
 
-```nginx title="/etc/nginx/conf.d/catatan.conf"
+```nginx title="/etc/nginx/conf.d/notes.conf"
 server {
     listen 8080
     server_name localhost;
     default_type text/plain;
 
     location / {
-        return 200 "halaman baru\n";
+        return 200 "new page\n";
     }
 }
 ```
@@ -136,9 +136,9 @@ curl http://localhost:8080/
 ```
 
 ```text
-nginx: [emerg] invalid parameter "server_name" in /etc/nginx/conf.d/catatan.conf:3
+nginx: [emerg] invalid parameter "server_name" in /etc/nginx/conf.d/notes.conf:3
 nginx: configuration file /etc/nginx/nginx.conf test failed
-halaman utama
+main page
 ```
 
 Tanpa titik koma, Nginx membaca baris `listen` dan `server_name` sebagai satu directive `listen 8080 server_name localhost`, lalu protes karena `server_name` bukan parameter yang sah untuk `listen`. Nomor baris di pesan itu (`:3`) menunjuk ke `server_name`, padahal kesalahannya di baris sebelumnya. Jadi kalau pesan error terasa aneh, periksa juga baris di atasnya. Karena `nginx -t` gagal, `&&` mencegah reload, dan curl masih dijawab config lama.

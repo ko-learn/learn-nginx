@@ -7,17 +7,17 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-Setiap kali pengunjung pindah halaman di toko, browser bisa meminta ulang `gaya.css` dan logo yang sama persis. Header cache memberi tahu browser berapa lama sebuah file boleh dipakai ulang, dan kapan dia harus bertanya lagi ke server.
+Setiap kali pengunjung pindah halaman di toko, browser bisa meminta ulang `style.css` dan logo yang sama persis. Header cache memberi tahu browser berapa lama sebuah file boleh dipakai ulang, dan kapan dia harus bertanya lagi ke server.
 
 ## expires untuk aset statis
 
 Aturannya dibagi per folder. Aset di `/assets/` jarang berubah, file hasil build di `/build/` punya nama unik, dan HTML di luar keduanya harus selalu segar:
 
-```nginx title="/etc/nginx/conf.d/toko.conf"
+```nginx title="/etc/nginx/conf.d/shop.conf"
 server {
     listen 8080;
     server_name localhost;
-    root /var/www/toko;
+    root /var/www/shop;
 
     location / {
         add_header Cache-Control "no-cache";
@@ -34,12 +34,12 @@ server {
 ```
 
 ```bash
-sudo mkdir -p /var/www/toko/assets /var/www/toko/build
-echo '<h1>Toko Kopi</h1>' | sudo tee /var/www/toko/index.html > /dev/null
-echo 'body { color: #333; }' | sudo tee /var/www/toko/assets/gaya.css > /dev/null
-echo 'console.log("keranjang siap");' | sudo tee /var/www/toko/build/app.3f9a1c.js > /dev/null
+sudo mkdir -p /var/www/shop/assets /var/www/shop/build
+echo '<h1>Coffee Shop</h1>' | sudo tee /var/www/shop/index.html > /dev/null
+echo 'body { color: #333; }' | sudo tee /var/www/shop/assets/style.css > /dev/null
+echo 'console.log("cart ready");' | sudo tee /var/www/shop/build/app.3f9a1c.js > /dev/null
 sudo nginx -t && sudo nginx -s reload
-curl -I http://localhost:8080/assets/gaya.css
+curl -I http://localhost:8080/assets/style.css
 ```
 
 ```text
@@ -71,17 +71,17 @@ curl -I http://localhost:8080/build/app.3f9a1c.js
 ```text
 HTTP/1.1 200 OK
 Server: nginx/1.28.2
-Date: Fri, 11 Dec 2026 13:41:09 GMT
+Date: Tue, 15 Dec 2026 05:33:43 GMT
 Content-Type: application/javascript
-Content-Length: 31
-Last-Modified: Fri, 11 Dec 2026 13:41:06 GMT
+Content-Length: 27
+Last-Modified: Tue, 15 Dec 2026 05:33:40 GMT
 Connection: keep-alive
-ETag: "6b1bfd72-1f"
+ETag: "6b20d134-1b"
 Cache-Control: public, max-age=31536000, immutable
 Accept-Ranges: bytes
 ```
 
-Jangan pasang aturan ini untuk file bernama tetap seperti `gaya.css`. Kalau isinya diganti, pengunjung lama bisa terjebak dengan versi kedaluwarsa sampai setahun.
+Jangan pasang aturan ini untuk file bernama tetap seperti `style.css`. Kalau isinya diganti, pengunjung lama bisa terjebak dengan versi kedaluwarsa sampai setahun.
 
 ## HTML: no-cache dan respons 304
 
@@ -108,11 +108,11 @@ Cache-Control: no-cache
 
 Misalkan kamu menambahkan header keamanan di level server, di atas semua `location`:
 
-```nginx title="/etc/nginx/conf.d/toko.conf"
+```nginx title="/etc/nginx/conf.d/shop.conf"
 server {
     listen 8080;
     server_name localhost;
-    root /var/www/toko;
+    root /var/www/shop;
 
     add_header X-Content-Type-Options "nosniff";
 
@@ -132,7 +132,7 @@ server {
 
 ```bash
 sudo nginx -t && sudo nginx -s reload
-curl -sI http://localhost:8080/assets/gaya.css | grep -E 'Cache-Control|X-Content'
+curl -sI http://localhost:8080/assets/style.css | grep -E 'Cache-Control|X-Content'
 echo "---"
 curl -sI http://localhost:8080/build/app.3f9a1c.js | grep -E 'Cache-Control|X-Content'
 ```

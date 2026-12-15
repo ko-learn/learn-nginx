@@ -29,7 +29,7 @@ Simpan juga `/etc/nginx` di Git (`sudo git init` di folder itu sudah cukup sebag
 
 Satu file berikut memuat tiga butir baru. Server pertama jadi `default_server` dan menjawab request dengan `Host` yang nggak dikenal pakai `444`, yaitu menutup koneksi tanpa respons, seperti di bab [Server Block](../../dasar/server-block/). Bot yang memindai alamat IP servermu nggak akan sampai ke situs toko. Server kedua membatasi ukuran body, memendekkan timeout, dan membuka halaman `stub_status` khusus untuk localhost.
 
-```nginx title="/etc/nginx/conf.d/toko.conf"
+```nginx title="/etc/nginx/conf.d/shop.conf"
 server {
     listen 8080 default_server;
     server_name _;
@@ -39,13 +39,13 @@ server {
 server {
     listen 8080;
     server_name localhost;
-    root /var/www/toko;
+    root /var/www/shop;
 
     client_max_body_size 5m;
     client_body_timeout 15s;
     send_timeout 15s;
 
-    location = /status-nginx {
+    location = /nginx-status {
         stub_status;
         allow 127.0.0.1;
         deny all;
@@ -54,11 +54,11 @@ server {
 ```
 
 ```bash
-sudo mkdir -p /var/www/toko
-echo '<h1>Toko Kopi</h1>' | sudo tee /var/www/toko/index.html > /dev/null
+sudo mkdir -p /var/www/shop
+echo '<h1>Coffee Shop</h1>' | sudo tee /var/www/shop/index.html > /dev/null
 sudo nginx -t && sudo nginx -s reload
 curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/
-curl -i -H 'Host: iseng.test' http://localhost:8080/
+curl -i -H 'Host: random.test' http://localhost:8080/
 ```
 
 ```text
@@ -71,8 +71,8 @@ curl: (52) Empty reply from server
 `client_max_body_size` default-nya 1 MB. Naikkan sesuai upload terbesar yang memang kamu terima, dan biarkan Nginx menolak sisanya dengan `413` sebelum body itu sampai ke aplikasi:
 
 ```bash
-head -c 6000000 /dev/zero > foto-besar.jpg
-curl -s -o /dev/null -w '%{http_code}\n' --data-binary @foto-besar.jpg http://localhost:8080/
+head -c 6000000 /dev/zero > big-photo.jpg
+curl -s -o /dev/null -w '%{http_code}\n' --data-binary @big-photo.jpg http://localhost:8080/
 ```
 
 ```text
@@ -90,7 +90,7 @@ Paket Ubuntu juga sudah memasang `/etc/logrotate.d/nginx`, yang memutar dan mema
 Untuk pemantauan dasar, `stub_status` menampilkan penghitung koneksi:
 
 ```bash
-curl -s http://localhost:8080/status-nginx
+curl -s http://localhost:8080/nginx-status
 ```
 
 Angkanya bergantung pada berapa request yang sudah masuk. Pada Nginx yang baru dinyalakan dan cuma menerima request dari bab ini (termasuk request ke halaman status itu sendiri), hasilnya seperti ini:

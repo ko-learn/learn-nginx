@@ -26,14 +26,14 @@ http.createServer((req, res) => {
     `x-forwarded-for: ${h['x-forwarded-for'] ?? '-'}`,
     `x-forwarded-proto: ${h['x-forwarded-proto'] ?? '-'}`,
   ].join('\n') + '\n');
-}).listen(9001, '127.0.0.1', () => console.log('backend siap di 127.0.0.1:9001'));
+}).listen(9001, '127.0.0.1', () => console.log('backend ready at 127.0.0.1:9001'));
 ```
 
 ```text
-backend siap di 127.0.0.1:9001
+backend ready at 127.0.0.1:9001
 ```
 
-```nginx title="/etc/nginx/conf.d/toko.conf"
+```nginx title="/etc/nginx/conf.d/shop.conf"
 server {
     listen 8080;
     server_name localhost;
@@ -48,13 +48,13 @@ Alamatnya sengaja `127.0.0.1`, karena `localhost` bisa saja diterjemahkan ke IPv
 
 ```bash
 sudo nginx -t && sudo nginx -s reload
-curl 'http://localhost:8080/produk?id=7'
+curl 'http://localhost:8080/products?id=7'
 ```
 
 ```text
 nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
 nginx: configuration file /etc/nginx/nginx.conf test is successful
-path: /produk?id=7
+path: /products?id=7
 host: 127.0.0.1:9001
 x-real-ip: -
 x-forwarded-for: -
@@ -67,7 +67,7 @@ Path dan query string sampai utuh, tapi aplikasi mengira dirinya diakses lewat `
 
 Info yang hilang itu dikirim lewat header tambahan:
 
-```nginx title="/etc/nginx/conf.d/toko.conf"
+```nginx title="/etc/nginx/conf.d/shop.conf"
 server {
     listen 8080;
     server_name localhost;
@@ -84,19 +84,19 @@ server {
 
 ```bash
 sudo nginx -t && sudo nginx -s reload
-curl http://localhost:8080/produk
-curl -H 'X-Forwarded-For: 203.0.113.9' http://localhost:8080/produk
+curl http://localhost:8080/products
+curl -H 'X-Forwarded-For: 203.0.113.9' http://localhost:8080/products
 ```
 
 ```text
 nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
 nginx: configuration file /etc/nginx/nginx.conf test is successful
-path: /produk
+path: /products
 host: localhost
 x-real-ip: 127.0.0.1
 x-forwarded-for: 127.0.0.1
 x-forwarded-proto: http
-path: /produk
+path: /products
 host: localhost
 x-real-ip: 127.0.0.1
 x-forwarded-for: 203.0.113.9, 127.0.0.1
@@ -111,12 +111,12 @@ Di Ubuntu, keempat baris ini sudah tersedia di file `/etc/nginx/proxy_params`, j
 
 Kalau `proxy_pass` hanya berisi alamat, path dikirim apa adanya. Begitu ada path di belakang alamat, walaupun cuma `/`, bagian URL yang cocok dengan location diganti dengan path itu.
 
-```nginx title="/etc/nginx/conf.d/toko.conf"
+```nginx title="/etc/nginx/conf.d/shop.conf"
 server {
     listen 8080;
     server_name localhost;
 
-    location /utuh/ {
+    location /full/ {
         proxy_pass http://127.0.0.1:9001;
     }
 
@@ -124,11 +124,11 @@ server {
         proxy_pass http://127.0.0.1:9001/;
     }
 
-    location /katalog {
+    location /catalog {
         proxy_pass http://127.0.0.1:9001/;
     }
 
-    location /laporan/ {
+    location /report/ {
         proxy_pass http://127.0.0.1:9002;
     }
 }
@@ -136,7 +136,7 @@ server {
 
 ```bash
 sudo nginx -t && sudo nginx -s reload
-for url in /utuh/produk/7 /api/produk/7 /katalog/kopi; do
+for url in /full/products/7 /api/products/7 /catalog/coffee; do
   printf '%-16s -> ' "$url"
   curl -s "http://localhost:8080$url" | head -n 1
 done
@@ -145,24 +145,24 @@ done
 ```text
 nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
 nginx: configuration file /etc/nginx/nginx.conf test is successful
-/utuh/produk/7   -> path: /utuh/produk/7
-/api/produk/7    -> path: /produk/7
-/katalog/kopi    -> path: //kopi
+/full/products/7 -> path: /full/products/7
+/api/products/7  -> path: /products/7
+/catalog/coffee  -> path: //coffee
 ```
 
-`/api/` dibuang dan diganti `/`, jadi aplikasi menerima `/produk/7`. Location `/katalog` tanpa garis miring di ujung menghasilkan `//kopi`, karena yang dibuang cuma `/katalog`. Banyak framework menganggap path dengan garis miring ganda sebagai route yang berbeda, dan hasilnya 404 yang sulit dilacak.
+`/api/` dibuang dan diganti `/`, jadi aplikasi menerima `/products/7`. Location `/catalog` tanpa garis miring di ujung menghasilkan `//coffee`, karena yang dibuang cuma `/catalog`. Banyak framework menganggap path dengan garis miring ganda sebagai route yang berbeda, dan hasilnya 404 yang sulit dilacak.
 
 <Aside type="tip" title="Kalau dikerjakan AI agent">
 - Untuk tiap `proxy_pass` di config buatan agent, cek apakah ada path di belakang alamatnya, lalu bandingkan garis miring di ujungnya dengan garis miring di ujung location.
-- Uji dengan curl ke sub-path, misalnya `curl -i http://localhost:8080/api/produk/7`, dan lihat path yang tercatat di log aplikasi. Request ke `/api/` saja sering kelihatan benar padahal sub-path-nya salah.
+- Uji dengan curl ke sub-path, misalnya `curl -i http://localhost:8080/api/products/7`, dan lihat path yang tercatat di log aplikasi. Request ke `/api/` saja sering kelihatan benar padahal sub-path-nya salah.
 </Aside>
 
 ## 502 Bad Gateway
 
-Location `/laporan/` di atas mengarah ke port 9002, dan di sana belum ada aplikasi yang jalan. Situasinya sama dengan aplikasi yang crash atau belum selesai menyala:
+Location `/report/` di atas mengarah ke port 9002, dan di sana belum ada aplikasi yang jalan. Situasinya sama dengan aplikasi yang crash atau belum selesai menyala:
 
 ```bash
-curl -i http://localhost:8080/laporan/
+curl -i http://localhost:8080/report/
 sudo tail -n 1 /var/log/nginx/error.log
 ```
 
@@ -181,7 +181,7 @@ Connection: keep-alive
 <hr><center>nginx/1.28.2</center>
 </body>
 </html>
-2026/12/11 20:46:41 [error] 54356#54356: *13 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: localhost, request: "GET /laporan/ HTTP/1.1", upstream: "http://127.0.0.1:9002/laporan/", host: "localhost:8080"
+2026/12/11 20:46:41 [error] 54356#54356: *13 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: localhost, request: "GET /report/ HTTP/1.1", upstream: "http://127.0.0.1:9002/report/", host: "localhost:8080"
 ```
 
 Nginx-nya sehat, tapi pihak di belakangnya nggak bisa dihubungi. Error log menyebut alamat upstream yang dicoba dan alasannya, `Connection refused`, yang biasanya berarti nggak ada proses yang mendengarkan di port itu. Jadi saat ketemu 502, periksa dulu aplikasinya: masih jalan, dan mendengarkan di alamat serta port yang sama dengan `proxy_pass`?

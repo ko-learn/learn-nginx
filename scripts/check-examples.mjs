@@ -12,7 +12,7 @@
 //   ```sql title="error"       must fail; its ```text block holds "Error: <message>"
 //   ```js                      a complete Node.js program (ES module), run with `node`
 //   ```<lang> title="<file>"   a file written into the sandbox. A file title starts with / or ~/, or its last
-//                              segment contains a dot (server.js, .gitignore, /etc/nginx/conf.d/toko.conf).
+//                              segment contains a dot (server.js, .gitignore, /etc/nginx/conf.d/shop.conf).
 //                              server.js and *-server.js files are also started in the background.
 //   ```<lang> title="<label>"  any other title (title="Ubuntu", title="Docker") is shown but never run
 //   A ```text block right after a runnable block holds its expected output. When the output cannot be

@@ -12,39 +12,39 @@ Mengirim file dari disk termasuk pekerjaan paling dasar Nginx, dan biasanya juga
 Siapkan dulu beberapa file untuk toko:
 
 ```bash
-sudo mkdir -p /var/www/toko/css /var/www/toko/dasbor /var/www/toko/unduhan /var/www/aset/img
-echo '<h1>Toko Kopi Senja</h1>' | sudo tee /var/www/toko/index.html > /dev/null
-echo 'body { color: brown; }' | sudo tee /var/www/toko/css/gaya.css > /dev/null
-echo '{"buka": "08.00"}' | sudo tee /var/www/toko/jam.json > /dev/null
-echo '<div id="app">Dasbor</div>' | sudo tee /var/www/toko/dasbor/index.html > /dev/null
-echo 'daftar harga' | sudo tee /var/www/toko/unduhan/harga.txt /var/www/toko/unduhan/katalog > /dev/null
-echo 'DB_PASSWORD=rahasia' | sudo tee /var/www/toko/.env > /dev/null
-echo 'bukan gambar sungguhan' | sudo tee /var/www/aset/img/logo.png > /dev/null
+sudo mkdir -p /var/www/shop/css /var/www/shop/dashboard /var/www/shop/downloads /var/www/assets/img
+echo '<h1>Senja Coffee Shop</h1>' | sudo tee /var/www/shop/index.html > /dev/null
+echo 'body { color: brown; }' | sudo tee /var/www/shop/css/style.css > /dev/null
+echo '{"open": "08:00"}' | sudo tee /var/www/shop/hours.json > /dev/null
+echo '<div id="app">Dashboard</div>' | sudo tee /var/www/shop/dashboard/index.html > /dev/null
+echo 'price list' | sudo tee /var/www/shop/downloads/prices.txt /var/www/shop/downloads/catalog > /dev/null
+echo 'DB_PASSWORD=secret' | sudo tee /var/www/shop/.env > /dev/null
+echo 'not a real image' | sudo tee /var/www/assets/img/logo.png > /dev/null
 ```
 
 ## root dan alias
 
 Dengan `root`, path file dibentuk dari nilai `root` ditambah URL lengkap. `alias` bekerja beda: bagian URL yang cocok dengan location dibuang dulu, lalu sisanya ditempel ke nilai `alias`.
 
-```nginx title="/etc/nginx/conf.d/toko.conf"
+```nginx title="/etc/nginx/conf.d/shop.conf"
 server {
     listen 8080;
     server_name localhost;
-    root /var/www/toko;
+    root /var/www/shop;
 
-    location /gambar/ {
-        alias /var/www/aset/img/;
+    location /images/ {
+        alias /var/www/assets/img/;
     }
 
-    location /foto/ {
-        alias /var/www/aset/img;    # garis miring di ujung lupa ditulis
+    location /photos/ {
+        alias /var/www/assets/img;    # trailing slash forgotten
     }
 }
 ```
 
 ```bash
 sudo nginx -t && sudo nginx -s reload
-for url in /css/gaya.css /gambar/logo.png /foto/logo.png; do
+for url in /css/style.css /images/logo.png /photos/logo.png; do
   curl -s -o /dev/null -w "%{http_code} $url\n" "http://localhost:8080$url"
 done
 sudo tail -n 1 /var/log/nginx/error.log
@@ -53,48 +53,48 @@ sudo tail -n 1 /var/log/nginx/error.log
 ```text
 nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
 nginx: configuration file /etc/nginx/nginx.conf test is successful
-200 /css/gaya.css
-200 /gambar/logo.png
-404 /foto/logo.png
-2026/12/11 20:44:50 [error] 47008#47008: *3 open() "/var/www/aset/imglogo.png" failed (2: No such file or directory), client: 127.0.0.1, server: localhost, request: "GET /foto/logo.png HTTP/1.1", host: "localhost:8080"
+200 /css/style.css
+200 /images/logo.png
+404 /photos/logo.png
+2026/12/11 20:44:50 [error] 47008#47008: *3 open() "/var/www/assets/imglogo.png" failed (2: No such file or directory), client: 127.0.0.1, server: localhost, request: "GET /photos/logo.png HTTP/1.1", host: "localhost:8080"
 ```
 
-`/css/gaya.css` jadi `/var/www/toko/css/gaya.css`, dan `/gambar/logo.png` jadi `/var/www/aset/img/logo.png`. Di `/foto/`, bagian `/foto/` dibuang beserta garis miringnya, jadi sisa `logo.png` menempel langsung ke `img`. Baris terakhir dari error log memperlihatkan path yang sebenarnya dicari, `/var/www/aset/imglogo.png`, dan dari situ kesalahan seperti ini biasanya langsung ketahuan. Pasangkan selalu garis miring di ujung location dengan garis miring di ujung `alias`.
+`/css/style.css` jadi `/var/www/shop/css/style.css`, dan `/images/logo.png` jadi `/var/www/assets/img/logo.png`. Di `/photos/`, bagian `/photos/` dibuang beserta garis miringnya, jadi sisa `logo.png` menempel langsung ke `img`. Baris terakhir dari error log memperlihatkan path yang sebenarnya dicari, `/var/www/assets/imglogo.png`, dan dari situ kesalahan seperti ini biasanya langsung ketahuan. Pasangkan selalu garis miring di ujung location dengan garis miring di ujung `alias`.
 
 ## index, try_files, dan single-page app
 
 Config berikut mengganti yang tadi. Untuk URL berupa folder, Nginx mencari file yang disebut `index` (nilai bawaannya `index.html`). `try_files` mencoba kandidat dari kiri ke kanan: file yang persis, lalu folder, dan kalau dua-duanya nggak ada, 404.
 
-```nginx title="/etc/nginx/conf.d/toko.conf"
+```nginx title="/etc/nginx/conf.d/shop.conf"
 server {
     listen 8080;
     server_name localhost;
-    root /var/www/toko;
+    root /var/www/shop;
     index index.html;
 
     location / {
         try_files $uri $uri/ =404;
     }
 
-    location /dasbor/ {
-        try_files $uri /dasbor/index.html;
+    location /dashboard/ {
+        try_files $uri /dashboard/index.html;
     }
 
-    location /gambar/ {
-        alias /var/www/aset/img/;
+    location /images/ {
+        alias /var/www/assets/img/;
     }
 
-    location /unduhan/ {
+    location /downloads/ {
         autoindex on;
     }
 }
 ```
 
-Dasbor di `/dasbor/` anggap saja single-page app. URL seperti `/dasbor/pesanan/42` cuma dikenal JavaScript di browser, jadi Nginx harus mengirim `index.html` untuk semua path yang nggak ada filenya.
+Dasbor di `/dashboard/` anggap saja single-page app. URL seperti `/dashboard/orders/42` cuma dikenal JavaScript di browser, jadi Nginx harus mengirim `index.html` untuk semua path yang nggak ada filenya.
 
 ```bash
 sudo nginx -t && sudo nginx -s reload
-for url in / /tentang /dasbor/pesanan/42 /dasbor/aplikasi.js; do
+for url in / /about /dashboard/orders/42 /dashboard/app.js; do
   curl -s -o /dev/null -w "%{http_code} %{content_type} $url\n" "http://localhost:8080$url"
 done
 ```
@@ -103,9 +103,9 @@ done
 nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
 nginx: configuration file /etc/nginx/nginx.conf test is successful
 200 text/html /
-404 text/html /tentang
-200 text/html /dasbor/pesanan/42
-200 text/html /dasbor/aplikasi.js
+404 text/html /about
+200 text/html /dashboard/orders/42
+200 text/html /dashboard/app.js
 ```
 
 Jebakannya ada di baris terakhir: file JavaScript yang salah nama ikut dijawab `index.html` dengan status 200, dan browser baru protes saat mencoba menjalankan HTML sebagai skrip. Kalau aset dasbor punya folder sendiri, beri folder itu location dengan `try_files $uri =404;`.
@@ -115,16 +115,16 @@ Jebakannya ada di baris terakhir: file JavaScript yang salah nama ikut dijawab `
 Header `Content-Type` dipilih dari ekstensi file sesuai daftar di `mime.types`. File tanpa ekstensi yang dikenal mendapat `default_type` dari `nginx.conf`, yaitu `application/octet-stream`, dan browser akan mengunduhnya alih-alih menampilkannya.
 
 ```bash
-for url in /css/gaya.css /jam.json /gambar/logo.png /unduhan/katalog; do
+for url in /css/style.css /hours.json /images/logo.png /downloads/catalog; do
   curl -s -o /dev/null -w "%{content_type} $url\n" "http://localhost:8080$url"
 done
 ```
 
 ```text
-text/css /css/gaya.css
-application/json /jam.json
-image/png /gambar/logo.png
-application/octet-stream /unduhan/katalog
+text/css /css/style.css
+application/json /hours.json
+image/png /images/logo.png
+application/octet-stream /downloads/catalog
 ```
 
 Nginx nggak membaca isi file. `logo.png` di contoh ini cuma teks biasa, tapi tetap dikirim sebagai `image/png`.
@@ -134,24 +134,24 @@ Nginx nggak membaca isi file. `logo.png` di contoh ini cuma teks biasa, tapi tet
 `autoindex on` membuat daftar isi folder kalau folder itu nggak punya `index.html`. Tanpa `autoindex`, folder seperti itu dijawab 403, dan error log mencatat `directory index of ... is forbidden`. Status 403 juga muncul kalau file ada tapi nggak bisa dibaca user `www-data`. Kalau filenya memang nggak ada, jawabannya 404.
 
 ```bash
-curl -s http://localhost:8080/unduhan/ | grep -o '>[^<]*</a>'
+curl -s http://localhost:8080/downloads/ | grep -o '>[^<]*</a>'
 curl -s http://localhost:8080/.env
 ```
 
 ```text
 >../</a>
->harga.txt</a>
->katalog</a>
-DB_PASSWORD=rahasia
+>catalog</a>
+>prices.txt</a>
+DB_PASSWORD=secret
 ```
 
 Daftar buatan `autoindex` berupa halaman HTML, dan `grep` di atas cuma mengambil teks link-nya. File yang namanya diawali titik nggak muncul di daftar, tapi tetap bisa diunduh kalau orang menebak namanya. Isi `.env` di atas bocor begitu saja, dan hal yang sama berlaku untuk folder `.git`. Tutup semua path yang mengandung bagian berawalan titik:
 
-```nginx title="/etc/nginx/conf.d/toko.conf"
+```nginx title="/etc/nginx/conf.d/shop.conf"
 server {
     listen 8080;
     server_name localhost;
-    root /var/www/toko;
+    root /var/www/shop;
     index index.html;
 
     location ~ /\. {
@@ -162,15 +162,15 @@ server {
         try_files $uri $uri/ =404;
     }
 
-    location /dasbor/ {
-        try_files $uri /dasbor/index.html;
+    location /dashboard/ {
+        try_files $uri /dashboard/index.html;
     }
 
-    location /gambar/ {
-        alias /var/www/aset/img/;
+    location /images/ {
+        alias /var/www/assets/img/;
     }
 
-    location /unduhan/ {
+    location /downloads/ {
         autoindex on;
     }
 }
