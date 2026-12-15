@@ -36,11 +36,16 @@ import { LinkCard, Steps } from '@astrojs/starlight/components';
 <p class="chap__desc">Peran Nginx di depan aplikasi, cara memasangnya di Ubuntu atau lewat Docker, dan cara membaca struktur konfigurasinya.</p>
 <p class="chap__meta">3 bab · sekitar 10 menit<em data-progress></em></p>
 
+<details class="chap__more">
+<summary>Lihat 3 bab</summary>
+
 <ol class="chap__list">
 <li><a href="getting-started/introduction/" title="Pekerjaan yang biasa diserahkan ke Nginx, cara kerjanya di balik layar, dan kapan sebuah aplikasi sebenarnya nggak butuh Nginx.">Pengenalan Nginx</a><small>3 mnt</small></li>
 <li><a href="getting-started/installation/" title="Memasang Nginx di Ubuntu atau Debian, lewat WSL di Windows, atau dengan Docker, lalu menyalakan situs pertama di port 8080.">Instalasi</a><small>3 mnt</small></li>
 <li><a href="getting-started/config-structure/" title="Directive, block, dan context di config Nginx, susunan folder /etc/nginx di Ubuntu, pewarisan nilai, serta cara aman menguji dan memuat ulang config.">Struktur Konfigurasi</a><small>3 mnt</small></li>
 </ol>
+
+</details>
 
 </section>
 
@@ -52,12 +57,17 @@ import { LinkCard, Steps } from '@astrojs/starlight/components';
 <p class="chap__desc">Server block, location, menyajikan file statis, redirect, dan rewrite.</p>
 <p class="chap__meta">4 bab · sekitar 10 menit<em data-progress></em></p>
 
+<details class="chap__more">
+<summary>Lihat 4 bab</summary>
+
 <ol class="chap__list">
 <li><a href="basics/server-block/" title="Menjalankan beberapa situs di satu port dengan listen dan server_name, memahami server default, dan menolak host yang nggak dikenal.">Server Block</a><small>3 mnt</small></li>
 <li><a href="basics/location/" title="Cara Nginx memilih block location untuk sebuah URL, dari exact match, prefix terpanjang, ^~, sampai regex yang dicek urut sesuai file.">Location</a><small>3 mnt</small></li>
 <li><a href="basics/static-files/" title="root dan alias, index dan try_files, fallback untuk single-page app, Content-Type dari mime.types, autoindex, serta menutup akses ke file tersembunyi.">Menyajikan File Statis</a><small>3 mnt</small></li>
 <li><a href="basics/redirect-rewrite/" title="Memindahkan URL dengan return 301 dan 302, mengarahkan www ke domain utama, serta memakai rewrite dengan flag last, break, redirect, dan permanent.">Redirect dan Rewrite</a><small>3 mnt</small></li>
 </ol>
+
+</details>
 
 </section>
 
@@ -69,11 +79,16 @@ import { LinkCard, Steps } from '@astrojs/starlight/components';
 <p class="chap__desc">Meneruskan request ke aplikasi, membagi beban ke beberapa backend, serta menangani WebSocket dan streaming.</p>
 <p class="chap__meta">3 bab · sekitar 10 menit<em data-progress></em></p>
 
+<details class="chap__more">
+<summary>Lihat 3 bab</summary>
+
 <ol class="chap__list">
 <li><a href="proxy/reverse-proxy/" title="Meneruskan request ke aplikasi dengan proxy_pass, mengirim info klien lewat proxy_set_header, efek garis miring di proxy_pass, dan arti 502 Bad Gateway.">Reverse Proxy</a><small>3 mnt</small></li>
 <li><a href="proxy/load-balancing/" title="Membagi request ke beberapa backend dengan upstream, mengatur porsinya dengan weight, least_conn, dan ip_hash, serta menangani backend yang mati.">Load Balancing</a><small>3 mnt</small></li>
 <li><a href="proxy/websocket-streaming/" title="Meneruskan WebSocket lewat Nginx, mengalirkan SSE atau output LLM tanpa tertahan buffer, mengatur proxy_read_timeout, dan menaikkan batas ukuran upload.">WebSocket, Streaming, dan Timeout</a><small>3 mnt</small></li>
 </ol>
+
+</details>
 
 </section>
 
@@ -85,11 +100,16 @@ import { LinkCard, Steps } from '@astrojs/starlight/components';
 <p class="chap__desc">Kompresi, header cache buat browser, dan cache di sisi Nginx.</p>
 <p class="chap__meta">3 bab · sekitar 10 menit<em data-progress></em></p>
 
+<details class="chap__more">
+<summary>Lihat 3 bab</summary>
+
 <ol class="chap__list">
 <li><a href="performance/compression/" title="Memadatkan HTML, CSS, JavaScript, dan JSON dengan gzip sebelum dikirim, lalu membuktikan hasilnya dengan curl.">Kompresi</a><small>3 mnt</small></li>
 <li><a href="performance/browser-cache/" title="Mengatur expires dan Cache-Control untuk aset statis dan HTML, memanfaatkan ETag untuk respons 304, dan menghindari jebakan add_header.">Cache di Browser</a><small>3 mnt</small></li>
 <li><a href="performance/proxy-cache/" title="Menyimpan respons backend di Nginx dengan proxy_cache, membaca X-Cache-Status, dan menjaga halaman pribadi supaya nggak ikut tersimpan.">Proxy Cache</a><small>3 mnt</small></li>
 </ol>
+
+</details>
 
 </section>
 
@@ -101,11 +121,16 @@ import { LinkCard, Steps } from '@astrojs/starlight/components';
 <p class="chap__desc">HTTPS, pembatasan akses dan rate limit, serta header keamanan.</p>
 <p class="chap__meta">3 bab · sekitar 10 menit<em data-progress></em></p>
 
+<details class="chap__more">
+<summary>Lihat 3 bab</summary>
+
 <ol class="chap__list">
 <li><a href="security/https/" title="Memasang TLS di Nginx dengan sertifikat latihan, mengalihkan HTTP ke HTTPS, menyalakan HTTP/2, dan memakai Let's Encrypt untuk domain sungguhan.">HTTPS</a><small>3 mnt</small></li>
 <li><a href="security/access-restriction/" title="Membatasi akses berdasarkan alamat IP, memasang password dengan basic auth, dan meredam request berlebihan dengan limit_req dan limit_conn.">Membatasi Akses</a><small>3 mnt</small></li>
 <li><a href="security/security-headers/" title="Menyembunyikan versi Nginx, memasang header keamanan dengan parameter always, menyimpannya di snippet, dan memakai HSTS dengan hati-hati.">Header Keamanan</a><small>3 mnt</small></li>
 </ol>
+
+</details>
 
 </section>
 
@@ -117,10 +142,15 @@ import { LinkCard, Steps } from '@astrojs/starlight/components';
 <p class="chap__desc">Membaca log saat ada masalah, dan daftar periksa sebelum konfigurasi naik ke produksi.</p>
 <p class="chap__meta">2 bab · sekitar 5 menit<em data-progress></em></p>
 
+<details class="chap__more">
+<summary>Lihat 2 bab</summary>
+
 <ol class="chap__list">
 <li><a href="operations/log-debug/" title="Membaca access log dan error log Nginx, menghitung status dengan awk, membuat format log sendiri termasuk JSON, dan melacak penyebab 403, 404, 502, dan 504.">Log dan Debugging</a><small>3 mnt</small></li>
 <li><a href="operations/production-checklist/" title="Daftar periksa sebelum konfigurasi Nginx melayani pengunjung sungguhan, masing-masing dengan potongan konfigurasi atau perintah untuk mengeceknya.">Checklist Produksi</a><small>4 mnt</small></li>
 </ol>
+
+</details>
 
 </section>
 
@@ -139,9 +169,7 @@ Tiap bab pendek dan berisi contoh yang bisa kamu jalankan sendiri, lengkap denga
 
 </div>
 
-<div class="hero-term"><div class="hero-term__bar"><i></i><i></i><i></i><span>terminal</span></div><pre>$ curl -H 'Host: coffee.test' http://localhost:8080/
-$ curl http://127.0.0.1:8080/</pre><pre>&lt;h1&gt;Senja Coffee Blog&lt;/h1&gt;
-&lt;h1&gt;Senja Coffee Blog&lt;/h1&gt;</pre><a class="hero-term__link" href="basics/server-block/">Dari bab Server Block</a></div>
+<div class="hero-term"><div class="hero-term__bar"><i></i><i></i><i></i><span>terminal</span></div><pre>{"$ curl -H 'Host: coffee.test' http://localhost:8080/\n$ curl http://127.0.0.1:8080/"}</pre><pre>{"<h1>Senja Coffee Blog</h1>\n<h1>Senja Coffee Blog</h1>"}</pre><a class="hero-term__link" href="basics/server-block/">Dari bab Server Block</a></div>
 
 </div>
 
