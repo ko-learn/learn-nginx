@@ -1,0 +1,71 @@
+---
+title: Menelusuri Error 502 dan 504
+description: Membedakan 502 dan 504 di belakang Nginx, memeriksa log galat untuk menemukan penyebab sebenarnya, dan memperbaiki penyebab umum seperti aplikasi mati, port salah, dan batas waktu terlalu pendek.
+sidebar:
+  order: 3
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Halaman putih bertuliskan "502 Bad Gateway" menakutkan, tapi sebenarnya informatif: Nginx hidup dan bekerja, tapi sesuatu di belakangnya bermasalah. Tugasmu mencari apa yang bermasalah itu.
+
+## Arti kode
+
+Nginx bertindak sebagai gerbang di depan aplikasi. 502 Bad Gateway berarti Nginx menghubungi aplikasi dan mendapat jawaban yang rusak, atau nggak bisa terhubung sama sekali. 504 Gateway Timeout berarti Nginx terhubung tapi aplikasi terlalu lama menjawab. Jadi 502 biasanya aplikasi mati atau salah alamat, dan 504 aplikasi lambat atau macet.
+
+## Mulai dari log galat
+
+Jangan menebak. Log galat Nginx hampir selalu menyebut penyebabnya dengan jelas. Baca baris terbarunya.
+
+```text title="error.log"
+2027/01/15 10:21:04 [error] 812#812: *41 connect() failed (111: Connection refused)
+  while connecting to upstream, client: 203.0.113.9, server: toko.id,
+  request: "GET /api/orders HTTP/1.1", upstream: "http://127.0.0.1:3000/api/orders"
+```
+
+Pesan `Connection refused` berarti nggak ada proses yang mendengarkan di `127.0.0.1:3000`. Aplikasinya mati, belum menyala, atau mendengarkan di port lain. Itu penyebab 502 yang paling umum.
+
+## Memeriksa aplikasi di belakang
+
+Pastikan ada yang mendengarkan di port yang dituju Nginx, dan aplikasi menjawab langsung tanpa Nginx.
+
+```bash title="Ubuntu"
+ss -ltnp | grep 3000
+curl -si http://127.0.0.1:3000/health
+systemctl status toko-api
+```
+
+Kalau `curl` langsung ke aplikasi juga gagal, masalahnya di aplikasi, bukan di Nginx. Mulai ulang layanan dan baca lognya. Kalau curl berhasil tapi lewat Nginx gagal, periksa alamat upstream di konfigurasi.
+
+## Penyebab umum 502
+
+Beberapa pola yang berulang. Aplikasi crash saat memulai karena konfigurasi salah, sehingga port nggak pernah terbuka. Port di `proxy_pass` berbeda dengan port aplikasi. Aplikasi mendengarkan di `localhost` yang di sebagian sistem berarti IPv6, tapi Nginx menuju `127.0.0.1`. Atau soket Unix punya izin yang menolak Nginx, yang terlihat sebagai `Permission denied` di log.
+
+## Penyebab umum 504
+
+Di log akan muncul `upstream timed out`. Aplikasi mungkin memang lambat karena query berat, atau menunggu layanan lain. Batas waktu Nginx bawaan 60 detik, dan bisa diubah, tapi menaikkan batas hanya menyembunyikan masalah kecuali pekerjaannya memang panjang.
+
+```nginx title="nginx.conf"
+location /api/ {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_connect_timeout 5s;
+    proxy_read_timeout 30s;
+}
+```
+
+Batas koneksi pendek membuat kegagalan cepat terlihat, tapi batas baca disesuaikan dengan pekerjaan terpanjang yang sah. Untuk pekerjaan yang benar-benar lama, pindahkan ke antrean latar belakang daripada menahan koneksi.
+
+## Urutan penyelidikan
+
+Pertama baca log galat. Kedua uji aplikasi langsung. Ketiga bandingkan alamat dan port di konfigurasi. Keempat lihat beban dan log aplikasi saat kejadian. Urutan ini menyelesaikan sebagian besar kasus dalam beberapa menit.
+
+<Aside type="tip" title="Kalau dikerjakan AI agent">
+Kalau agent menyarankan menaikkan timeout untuk mengatasi 504, tanyakan dulu kenapa aplikasi lambat. Minta ia menunjukkan baris log galat yang menjadi dasar diagnosis, dan jalankan `nginx -t` sebelum memuat ulang.
+</Aside>
+
+## Ringkasan
+
+- 502 berarti Nginx nggak mendapat jawaban yang sah dari aplikasi, dan 504 berarti aplikasi terlalu lama menjawab.
+- Log galat biasanya menyebut penyebabnya, seperti `Connection refused` atau `upstream timed out`.
+- Uji aplikasi langsung dengan curl untuk memisahkan masalah aplikasi dari masalah Nginx.
+- Menaikkan timeout hanya masuk akal untuk pekerjaan yang memang panjang.

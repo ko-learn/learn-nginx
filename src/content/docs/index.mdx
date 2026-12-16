@@ -19,7 +19,7 @@ hero:
 import { Icon } from '@astrojs/starlight/components';
 
 <div class="home-stats">
-	<div><strong>18</strong><span>bab pendek</span></div>
+	<div><strong>20</strong><span>bab pendek</span></div>
 	<div><strong>6</strong><span>bagian materi</span></div>
 	<div><strong>129</strong><span>blok kode untuk dicoba</span></div>
 </div>
@@ -98,15 +98,15 @@ import { Icon } from '@astrojs/starlight/components';
 
 </section>
 
-<section class="chap" data-section="performance" data-total="3">
+<section class="chap" data-section="performance" data-total="4">
 <img class="chap__art" src="sections/performance.svg" alt="" width="240" height="96" loading="lazy" />
 
 ### Performa
 
 <p class="chap__desc">Kompresi, header cache buat browser, dan cache di sisi Nginx.</p>
-<p class="chap__meta">3 bab · sekitar 10 menit<em data-progress></em></p>
+<p class="chap__meta">4 bab · sekitar 13 menit<em data-progress></em></p>
 
-<button type="button" class="chap__open" data-chap-open>Lihat 3 bab</button>
+<button type="button" class="chap__open" data-chap-open>Lihat 4 bab</button>
 
 <dialog class="chap__dialog" aria-label="Daftar bab Performa">
 <form method="dialog" class="chap__dialog-head"><strong>Performa</strong><button type="submit" aria-label="Tutup">&times;</button></form>
@@ -115,6 +115,7 @@ import { Icon } from '@astrojs/starlight/components';
 <li><a href="performance/compression/" title="Memadatkan HTML, CSS, JavaScript, dan JSON dengan gzip sebelum dikirim, lalu membuktikan hasilnya dengan curl.">Kompresi</a><small>3 mnt</small></li>
 <li><a href="performance/browser-cache/" title="Mengatur expires dan Cache-Control untuk aset statis dan HTML, memanfaatkan ETag untuk respons 304, dan menghindari jebakan add_header.">Cache di Browser</a><small>3 mnt</small></li>
 <li><a href="performance/proxy-cache/" title="Menyimpan respons backend di Nginx dengan proxy_cache, membaca X-Cache-Status, dan menjaga halaman pribadi supaya nggak ikut tersimpan.">Proxy Cache</a><small>3 mnt</small></li>
+<li><a href="performance/rate-limiting/" title="Melindungi server dari lonjakan permintaan dengan limit_req, memilih kunci yang tepat, mengatur burst, dan mengembalikan status 429 yang jelas kepada klien yang melewati batas.">Membatasi Laju Permintaan</a><small>3 mnt</small></li>
 </ol>
 
 </dialog>
@@ -144,15 +145,15 @@ import { Icon } from '@astrojs/starlight/components';
 
 </section>
 
-<section class="chap" data-section="operations" data-total="2">
+<section class="chap" data-section="operations" data-total="3">
 <img class="chap__art" src="sections/operations.svg" alt="" width="240" height="96" loading="lazy" />
 
 ### Operasional
 
 <p class="chap__desc">Membaca log saat ada masalah, dan daftar periksa sebelum konfigurasi naik ke produksi.</p>
-<p class="chap__meta">2 bab · sekitar 5 menit<em data-progress></em></p>
+<p class="chap__meta">3 bab · sekitar 8 menit<em data-progress></em></p>
 
-<button type="button" class="chap__open" data-chap-open>Lihat 2 bab</button>
+<button type="button" class="chap__open" data-chap-open>Lihat 3 bab</button>
 
 <dialog class="chap__dialog" aria-label="Daftar bab Operasional">
 <form method="dialog" class="chap__dialog-head"><strong>Operasional</strong><button type="submit" aria-label="Tutup">&times;</button></form>
@@ -160,6 +161,7 @@ import { Icon } from '@astrojs/starlight/components';
 <ol class="chap__list">
 <li><a href="operations/log-debug/" title="Membaca access log dan error log Nginx, menghitung status dengan awk, membuat format log sendiri termasuk JSON, dan melacak penyebab 403, 404, 502, dan 504.">Log dan Debugging</a><small>3 mnt</small></li>
 <li><a href="operations/production-checklist/" title="Daftar periksa sebelum konfigurasi Nginx melayani pengunjung sungguhan, masing-masing dengan potongan konfigurasi atau perintah untuk mengeceknya.">Checklist Produksi</a><small>4 mnt</small></li>
+<li><a href="operations/troubleshoot-502/" title="Membedakan 502 dan 504 di belakang Nginx, memeriksa log galat untuk menemukan penyebab sebenarnya, dan memperbaiki penyebab umum seperti aplikasi mati, port salah, dan batas waktu terlalu pendek.">Menelusuri Error 502 dan 504</a><small>3 mnt</small></li>
 </ol>
 
 </dialog>
@@ -198,7 +200,7 @@ Tiap bab berisi contoh yang bisa dijalankan, lengkap dengan output.
 <li><strong>Mulai</strong><span><a href="getting-started/installation/">Instalasi</a><a href="getting-started/config-structure/">Struktur Konfigurasi</a></span></li>
 <li><strong>Dasar</strong><span><a href="basics/server-block/">Server Block</a><a href="basics/location/">Location</a></span></li>
 <li><strong>Reverse Proxy</strong><span><a href="proxy/reverse-proxy/">Reverse Proxy</a><a href="proxy/load-balancing/">Load Balancing</a></span></li>
-<li><strong>Performa</strong><span><a href="performance/compression/">Kompresi</a><a href="performance/browser-cache/">Cache Browser</a></span></li>
+<li><strong>Performa</strong><span><a href="performance/compression/">Kompresi</a><a href="performance/browser-cache/">Cache Browser</a><a href="performance/rate-limiting/">Membatasi Laju Permintaan</a></span></li>
 <li><strong>Keamanan</strong><span><a href="security/https/">HTTPS</a><a href="security/security-headers/">Header Keamanan</a><a href="operations/production-checklist/">Checklist Produksi</a></span></li>
 </ol>
 

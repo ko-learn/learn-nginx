@@ -1,0 +1,66 @@
+---
+title: Membatasi Laju Permintaan
+description: Melindungi server dari lonjakan permintaan dengan limit_req, memilih kunci yang tepat, mengatur burst, dan mengembalikan status 429 yang jelas kepada klien yang melewati batas.
+sidebar:
+  order: 4
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Satu klien yang salah konfigurasi bisa mengirim ribuan permintaan per detik dan menumbangkan aplikasi untuk semua orang. Nginx bisa membatasi laju di depan aplikasi, sebelum permintaan menyentuh kodemu sama sekali.
+
+## Zona dan batas
+
+Pembatasan dua langkah. Pertama, definisikan zona memori yang menghitung permintaan per kunci dengan `limit_req_zone`. Kedua, terapkan zona itu di lokasi dengan `limit_req`.
+
+```nginx title="nginx.conf"
+http {
+    limit_req_zone $binary_remote_addr zone=per_ip:10m rate=5r/s;
+
+    server {
+        listen 80;
+        location /api/ {
+            limit_req zone=per_ip burst=10 nodelay;
+            limit_req_status 429;
+            proxy_pass http://127.0.0.1:3000;
+        }
+    }
+}
+```
+
+Kuncinya `$binary_remote_addr`, yaitu alamat IP klien dalam bentuk ringkas. Zona `per_ip` memakai 10 MB memori, cukup untuk puluhan ribu alamat. Laju `5r/s` berarti rata-rata lima permintaan per detik per alamat.
+
+## Burst
+
+Lalu lintas nyata nggak rata: halaman yang memuat beberapa panggilan API sekaligus mengirim lonjakan kecil. `burst=10` mengizinkan sampai sepuluh permintaan tambahan di atas laju. Tanpa `nodelay`, permintaan berlebih diantre dan dilayani pada laju yang diizinkan. Dengan `nodelay`, burst dilayani langsung, tapi slot-nya baru pulih bertahap sesuai laju.
+
+Contoh: dengan laju 5 per detik dan burst 10, klien bisa mengirim 11 permintaan sekaligus, lalu permintaan ke-12 ditolak sampai slot pulih. Untuk API, kombinasi `burst` dan `nodelay` biasanya lebih ramah daripada antrean yang memperlambat semua orang.
+
+## Status penolakan
+
+Bawaan Nginx mengembalikan 503 untuk permintaan yang ditolak, yang menyesatkan karena terlihat seperti server rusak. Ubah ke 429 dengan `limit_req_status 429` supaya klien tahu persis alasannya, dan tambahkan catatan agar penolakan terlihat di log.
+
+```nginx title="nginx.conf"
+limit_req_log_level warn;
+```
+
+Penolakan muncul sebagai peringatan di log galat, dan lonjakan di sana menandakan klien rusak atau serangan.
+
+## Memilih kunci
+
+Alamat IP gampang tapi bisa menghukum banyak orang di balik satu NAT, seperti kantor atau kampus. Untuk API dengan kunci, batasi per kunci API lewat header dengan memakai variabel `$http_x_api_key`. Untuk melindungi endpoint sensitif seperti login, pasang zona terpisah dengan laju lebih ketat, misalnya satu permintaan per detik.
+
+## Uji sebelum pasang
+
+Setelah mengubah konfigurasi, jalankan `nginx -t` untuk memeriksa sintaks, lalu uji dengan sekumpulan permintaan cepat dan pastikan sebagian dijawab 429. Pantau juga penolakan setelah rilis untuk memastikan klien sah nggak ikut terkena.
+
+<Aside type="tip" title="Kalau dikerjakan AI agent">
+Periksa konfigurasi dari agent: ada `limit_req_status 429`, burst masuk akal untuk lalu lintas nyata, dan endpoint login punya batas lebih ketat. Pastikan nggak membatasi alamat load balancer sendiri sehingga semua pengguna terhitung satu klien.
+</Aside>
+
+## Ringkasan
+
+- `limit_req_zone` mendefinisikan zona penghitung, dan `limit_req` menerapkannya di lokasi.
+- `burst` mengizinkan lonjakan kecil, dan `nodelay` melayaninya tanpa antre.
+- Ubah status penolakan ke 429 supaya klien tahu alasannya.
+- Pilih kunci yang adil, dan beri batas lebih ketat untuk endpoint sensitif.
