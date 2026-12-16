@@ -13,7 +13,7 @@ export default defineConfig({
 	integrations: [
 		starlight({
 			title: 'Learn Nginx',
-			description: 'Belajar Nginx sebagai web server dan reverse proxy: konfigurasi, file statis, proxy, HTTPS, dan operasional.',
+			description: 'Learn Nginx as a web server and reverse proxy: configuration, static files, proxying, HTTPS, and operations.',
 			defaultLocale: 'root',
 			locales: { root: { label: 'English', lang: 'en' } },
 			lastUpdated: false,
