@@ -59,6 +59,8 @@ Batas koneksi pendek membuat kegagalan cepat terlihat, tapi batas baca disesuaik
 
 Pertama baca log galat. Kedua uji aplikasi langsung. Ketiga bandingkan alamat dan port di konfigurasi. Keempat lihat beban dan log aplikasi saat kejadian. Urutan ini menyelesaikan sebagian besar kasus dalam beberapa menit.
 
+![Urutan menelusuri 502](../../../assets/diagrams/502-flow.svg)
+
 <Aside type="tip" title="Kalau dikerjakan AI agent">
 Kalau agent menyarankan menaikkan timeout untuk mengatasi 504, tanyakan dulu kenapa aplikasi lambat. Minta ia menunjukkan baris log galat yang menjadi dasar diagnosis, dan jalankan `nginx -t` sebelum memuat ulang.
 </Aside>

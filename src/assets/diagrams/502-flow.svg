@@ -1,0 +1,47 @@
+<svg width="920pt" height="577pt"
+ viewBox="0.00 0.00 920.00 577.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(28.8 548.44)">
+<title>G</title>
+<text xml:space="preserve" text-anchor="middle" x="431.33" y="-10.6" font-family="Inter, Arial, sans-serif" font-size="22.00" fill="#555555">Log galat biasanya menyebut penyebabnya</text>
+<g id="node1" class="node">
+<title>n0</title>
+<path fill="#e2f8eb" stroke="#279b55" stroke-width="3" d="M143.75,-334.62C143.75,-334.62 11.56,-334.62 11.56,-334.62 5.56,-334.62 -0.44,-328.62 -0.44,-322.62 -0.44,-322.62 -0.44,-231.42 -0.44,-231.42 -0.44,-225.42 5.56,-219.42 11.56,-219.42 11.56,-219.42 143.75,-219.42 143.75,-219.42 149.75,-219.42 155.75,-225.42 155.75,-231.42 155.75,-231.42 155.75,-322.62 155.75,-322.62 155.75,-328.62 149.75,-334.62 143.75,-334.62"/>
+<text xml:space="preserve" text-anchor="middle" x="77.66" y="-286.02" font-family="Inter, Arial, sans-serif" font-size="30.00" fill="#1b1b1f">Baca log</text>
+<text xml:space="preserve" text-anchor="middle" x="77.66" y="-250.02" font-family="Inter, Arial, sans-serif" font-size="30.00" fill="#1b1b1f">galat</text>
+</g>
+<g id="node2" class="node">
+<title>n1</title>
+<path fill="#e2f8eb" stroke="#279b55" stroke-width="3" d="M387.43,-334.62C387.43,-334.62 221.88,-334.62 221.88,-334.62 215.88,-334.62 209.88,-328.62 209.88,-322.62 209.88,-322.62 209.88,-231.42 209.88,-231.42 209.88,-225.42 215.88,-219.42 221.88,-219.42 221.88,-219.42 387.43,-219.42 387.43,-219.42 393.43,-219.42 399.43,-225.42 399.43,-231.42 399.43,-231.42 399.43,-322.62 399.43,-322.62 399.43,-328.62 393.43,-334.62 387.43,-334.62"/>
+<text xml:space="preserve" text-anchor="middle" x="304.66" y="-286.02" font-family="Inter, Arial, sans-serif" font-size="30.00" fill="#1b1b1f">Uji aplikasi</text>
+<text xml:space="preserve" text-anchor="middle" x="304.66" y="-250.02" font-family="Inter, Arial, sans-serif" font-size="30.00" fill="#1b1b1f">langsung</text>
+</g>
+<g id="edge1" class="edge">
+<title>n0&#45;&gt;n1</title>
+<path fill="none" stroke="#279b55" stroke-width="3" d="M157.04,-277.02C168.46,-277.02 180.4,-277.02 192.32,-277.02"/>
+<polygon fill="#279b55" stroke="#279b55" stroke-width="3" points="191.98,-281.22 203.98,-277.02 191.98,-272.82 191.98,-281.22"/>
+</g>
+<g id="node3" class="node">
+<title>n2</title>
+<path fill="#e2f8eb" stroke="#279b55" stroke-width="3" d="M637.35,-352.62C637.35,-352.62 465.97,-352.62 465.97,-352.62 459.97,-352.62 453.97,-346.62 453.97,-340.62 453.97,-340.62 453.97,-213.42 453.97,-213.42 453.97,-207.42 459.97,-201.42 465.97,-201.42 465.97,-201.42 637.35,-201.42 637.35,-201.42 643.35,-201.42 649.35,-207.42 649.35,-213.42 649.35,-213.42 649.35,-340.62 649.35,-340.62 649.35,-346.62 643.35,-352.62 637.35,-352.62"/>
+<text xml:space="preserve" text-anchor="middle" x="551.66" y="-304.02" font-family="Inter, Arial, sans-serif" font-size="30.00" fill="#1b1b1f">Bandingkan</text>
+<text xml:space="preserve" text-anchor="middle" x="551.66" y="-268.02" font-family="Inter, Arial, sans-serif" font-size="30.00" fill="#1b1b1f">alamat dan</text>
+<text xml:space="preserve" text-anchor="middle" x="551.66" y="-232.02" font-family="Inter, Arial, sans-serif" font-size="30.00" fill="#1b1b1f">port</text>
+</g>
+<g id="edge2" class="edge">
+<title>n1&#45;&gt;n2</title>
+<path fill="none" stroke="#279b55" stroke-width="3" d="M400.73,-277.02C412.48,-277.02 424.57,-277.02 436.57,-277.02"/>
+<polygon fill="#279b55" stroke="#279b55" stroke-width="3" points="436.27,-281.22 448.27,-277.02 436.27,-272.82 436.27,-281.22"/>
+</g>
+<g id="node4" class="node">
+<title>n3</title>
+<path fill="#e2f8eb" stroke="#279b55" stroke-width="3" d="M850.43,-334.62C850.43,-334.62 714.88,-334.62 714.88,-334.62 708.88,-334.62 702.88,-328.62 702.88,-322.62 702.88,-322.62 702.88,-231.42 702.88,-231.42 702.88,-225.42 708.88,-219.42 714.88,-219.42 714.88,-219.42 850.43,-219.42 850.43,-219.42 856.43,-219.42 862.43,-225.42 862.43,-231.42 862.43,-231.42 862.43,-322.62 862.43,-322.62 862.43,-328.62 856.43,-334.62 850.43,-334.62"/>
+<text xml:space="preserve" text-anchor="middle" x="782.66" y="-286.02" font-family="Inter, Arial, sans-serif" font-size="30.00" fill="#1b1b1f">Lihat log</text>
+<text xml:space="preserve" text-anchor="middle" x="782.66" y="-250.02" font-family="Inter, Arial, sans-serif" font-size="30.00" fill="#1b1b1f">aplikasi</text>
+</g>
+<g id="edge3" class="edge">
+<title>n2&#45;&gt;n3</title>
+<path fill="none" stroke="#279b55" stroke-width="3" d="M650.77,-277.02C662.19,-277.02 673.83,-277.02 685.23,-277.02"/>
+<polygon fill="#279b55" stroke="#279b55" stroke-width="3" points="685.15,-281.22 697.15,-277.02 685.15,-272.82 685.15,-281.22"/>
+</g>
+</g>
+</svg>
