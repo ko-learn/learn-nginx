@@ -1,15 +1,15 @@
 ---
-title: Membatasi Akses
-description: Membatasi akses berdasarkan alamat IP, memasang password dengan basic auth, dan meredam request berlebihan dengan limit_req dan limit_conn.
+title: "Access Restriction"
+description: "Limit access by IP address, add a password with basic auth, and hold back excessive requests with limit_req and limit_conn."
 sidebar:
   order: 2
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Panel `/admin/` toko cuma perlu dibuka dari jaringan kantor, folder `/kitchen/` khusus untuk kasir, dan halaman login terus dicoba bot yang menebak password. Ketiganya bisa diredam di Nginx sebelum request sampai ke aplikasi.
+The shop's `/admin/` panel should only open from the office network, the `/kitchen/` folder is only for cashiers, and the login page keeps being tried by bots guessing passwords. Nginx can hold back all three before the requests reach the app.
 
-## Satu konfigurasi untuk semua contoh
+## One config for all the examples
 
 ```nginx title="/etc/nginx/conf.d/shop.conf"
 limit_req_zone $binary_remote_addr zone=login:10m rate=10r/m;
@@ -42,7 +42,7 @@ server {
 }
 ```
 
-File password untuk basic auth dibuat dengan `openssl passwd -apr1`. Hasilnya berbeda setiap kali karena memakai salt acak, jadi contoh di bawah cuma menampilkan awal barisnya:
+The password file for basic auth is made with `openssl passwd -apr1`. The result differs every time because it uses a random salt, so the example below only shows the start of the line:
 
 ```bash
 sudo mkdir -p /var/www/shop/admin /var/www/shop/kitchen /var/www/shop/login /var/www/shop/downloads
@@ -61,9 +61,9 @@ nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
 nginx: configuration file /etc/nginx/nginx.conf test is successful
 ```
 
-## allow dan deny
+## allow and deny
 
-Aturan `allow` dan `deny` dibaca dari atas, dan aturan pertama yang cocok langsung dipakai. Itu sebabnya daftar izin hampir selalu ditutup `deny all;`. curl di sini datang dari `127.0.0.1`, di luar `192.168.1.0/24`:
+`allow` and `deny` rules are read from the top, and the first rule that matches is used right away. That is why an allow list almost always ends with `deny all;`. The curl here comes from `127.0.0.1`, which is outside `192.168.1.0/24`:
 
 ```bash
 curl -I http://localhost:8080/admin/
@@ -81,9 +81,9 @@ Connection: keep-alive
 access forbidden by rule
 ```
 
-Pesan `access forbidden by rule` di error log membedakan penolakan ini dari 403 karena permission file.
+The message `access forbidden by rule` in the error log tells this rejection apart from a 403 caused by file permissions.
 
-## Password dengan basic auth
+## Passwords with basic auth
 
 ```bash
 curl -I http://localhost:8080/kitchen/
@@ -104,11 +104,11 @@ WWW-Authenticate: Basic realm="Shop Kitchen"
 secret recipe
 ```
 
-Tanpa password, Nginx membalas `401` dengan header `WWW-Authenticate`, dan browser akan memunculkan kotak login. Basic auth cuma meng-encode password dengan base64, jadi pasang hanya di situs yang sudah memakai [HTTPS](../https/). Kalau kamu menjalankan `openssl passwd -apr1` tanpa argumen password, openssl akan menanyakannya, sehingga password itu nggak tersimpan di history shell.
+Without a password, Nginx replies `401` with a `WWW-Authenticate` header, and the browser shows a login box. Basic auth only encodes the password with base64, so use it only on sites that already use [HTTPS](../https/). If you run `openssl passwd -apr1` without a password argument, openssl asks for it, so the password isn't saved in your shell history.
 
-## Rate limit dengan limit_req
+## Rate limiting with limit_req
 
-`limit_req_zone` membuat zona bernama `login` yang mencatat request per alamat IP (`$binary_remote_addr`), dengan jatah 10 request per menit. `burst=3` mengizinkan tiga request ekstra di atas jatah, dan `nodelay` melayani tiga request ekstra itu langsung tanpa diantrekan. Sisanya ditolak dengan status dari `limit_req_status`, yang default-nya `503`.
+`limit_req_zone` creates a zone named `login` that records requests per IP address (`$binary_remote_addr`), with an allowance of 10 requests per minute. `burst=3` allows three extra requests above the allowance, and `nodelay` serves those three extra requests right away instead of queueing them. The rest are rejected with the status from `limit_req_status`, which is `503` by default.
 
 ```bash
 for i in 1 2 3 4 5 6; do curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/login/; done
@@ -123,15 +123,15 @@ for i in 1 2 3 4 5 6; do curl -s -o /dev/null -w '%{http_code}\n' http://localho
 429
 ```
 
-Empat request pertama lolos, yaitu satu jatah normal ditambah tiga burst. Dua sisanya mendapat `429 Too Many Requests` sampai jatahnya terisi lagi, satu request setiap enam detik.
+The first four requests get through: one normal allowance plus three of burst. The other two get `429 Too Many Requests` until the allowance fills up again, one request every six seconds.
 
 <Aside type="caution">
-`return` dijalankan lebih awal daripada `allow`, `deny`, dan `limit_req`. Location yang berisi `return 200 "...";` akan tetap menjawab walaupun ada `deny all;` atau `limit_req` di dalamnya, jadi uji aturan ini di location yang menyajikan file atau melakukan `proxy_pass`.
+`return` runs earlier than `allow`, `deny`, and `limit_req`. A location that holds `return 200 "...";` still answers even when there is a `deny all;` or `limit_req` inside it, so test these rules in a location that serves files or does a `proxy_pass`.
 </Aside>
 
-## Membatasi koneksi dengan limit_conn
+## Limiting connections with limit_conn
 
-`limit_conn` menghitung koneksi yang sedang berjalan, bukan jumlah request per menit. Dengan `limit_conn download 1`, satu IP cuma boleh mengunduh satu file sekaligus, dan `limit_rate 20k` membuat unduhan 60 KB tadi berlangsung sekitar tiga detik:
+`limit_conn` counts connections that are running, not the number of requests per minute. With `limit_conn download 1`, one IP may download only one file at a time, and `limit_rate 20k` makes the 60 KB download take about three seconds:
 
 ```bash
 curl -s -o /dev/null -w 'first: %{http_code}\n' http://localhost:8080/downloads/catalog.pdf &
@@ -145,18 +145,18 @@ second: 503
 first: 200
 ```
 
-Unduhan kedua ditolak dengan `503`, status default untuk `limit_conn`, sementara unduhan pertama selesai normal.
+The second download is rejected with `503`, the default status for `limit_conn`, while the first download finishes normally.
 
-Semua batasan ini menahan penyalahgunaan yang iseng, misalnya satu script yang menebak password berulang-ulang. Serangan dari ribuan IP sekaligus perlu perlindungan di depan Nginx, seperti firewall atau layanan CDN.
+All these limits hold back casual abuse, for example one script guessing passwords again and again. An attack from thousands of IPs at once needs protection in front of Nginx, such as a firewall or a CDN service.
 
-<Aside type="tip" title="Kalau dikerjakan AI agent">
-Baca setiap blok `allow` buatan agent dari atas ke bawah dan pastikan baris terakhirnya `deny all;`. Kalau `deny all;` tertulis di atas `allow`, semua orang tertolak. Cek juga dengan `curl` dari alamat yang seharusnya diblokir, atau ganti sementara `allow 127.0.0.1;` jadi `deny 127.0.0.1;` lalu pastikan hasilnya `403`.
+<Aside type="tip" title="If an AI agent does the work">
+Read every `allow` block made by an agent from top to bottom and make sure its last line is `deny all;`. If `deny all;` is written above `allow`, everyone is rejected. Also check with `curl` from an address that should be blocked, or temporarily change `allow 127.0.0.1;` to `deny 127.0.0.1;` and make sure the result is `403`.
 </Aside>
 
-## Ringkasan
+## Summary
 
-- `allow` dan `deny` dibaca berurutan, yang pertama cocok menang, dan daftar izin ditutup dengan `deny all;`.
-- Basic auth memakai file dari `openssl passwd -apr1` dan hanya layak dipakai lewat HTTPS.
-- `limit_req` membatasi laju request per IP. `burst` memberi kelonggaran, `nodelay` melayaninya tanpa antre, dan `limit_req_status 429` mengganti status default `503`.
-- `limit_conn` membatasi koneksi yang berjalan bersamaan, misalnya unduhan besar.
-- Aturan ini nggak berlaku di location yang langsung `return`, dan nggak cukup untuk menahan serangan dari banyak IP.
+- `allow` and `deny` are read in order, the first match wins, and an allow list ends with `deny all;`.
+- Basic auth uses a file from `openssl passwd -apr1` and is only fit to use over HTTPS.
+- `limit_req` limits the request rate per IP. `burst` gives some slack, `nodelay` serves it without queueing, and `limit_req_status 429` replaces the default status `503`.
+- `limit_conn` limits connections running at the same time, for example big downloads.
+- These rules don't apply in a location that returns directly, and they aren't enough to stop an attack from many IPs.

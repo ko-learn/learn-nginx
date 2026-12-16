@@ -1,15 +1,15 @@
 ---
-title: WebSocket, Streaming, dan Timeout
-description: Meneruskan WebSocket lewat Nginx, mengalirkan SSE atau output LLM tanpa tertahan buffer, mengatur proxy_read_timeout, dan menaikkan batas ukuran upload.
+title: "WebSocket, Streaming, and Timeouts"
+description: "Pass WebSocket through Nginx, stream SSE or LLM output without buffering, set proxy_read_timeout, and raise the upload size limit."
 sidebar:
   order: 3
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Fitur chat langsung jalan di laptop, tapi begitu dipasang di belakang Nginx, koneksinya gagal. Jawaban chatbot yang tadinya muncul kata demi kata juga tiba-tiba keluar sekaligus di akhir. Dua masalah ini datang dari pengaturan bawaan `proxy_pass` yang dirancang untuk request biasa.
+The live chat feature works on your laptop, but once it sits behind Nginx, the connection fails. A chatbot answer that used to appear word by word also suddenly comes out all at once at the end. Both problems come from the default `proxy_pass` settings, which are designed for ordinary requests.
 
-Backend contoh di bab ini punya empat pintu: jabat tangan WebSocket, aliran SSE, respons yang lambat, dan tempat upload.
+The backend in this chapter has four doors: a WebSocket handshake, an SSE stream, a slow response, and an upload spot.
 
 ```js title="backend-server.js"
 const http = require('node:http');
@@ -53,9 +53,9 @@ server.listen(9001, '127.0.0.1', () => console.log('backend ready at 127.0.0.1:9
 backend ready at 127.0.0.1:9001
 ```
 
-## WebSocket butuh header Upgrade
+## WebSocket needs the Upgrade header
 
-WebSocket dimulai sebagai request HTTP biasa yang membawa header `Upgrade: websocket` dan `Connection: Upgrade`. Kalau server setuju, dia menjawab `101 Switching Protocols`, dan koneksi itu berubah jadi saluran dua arah. Masalahnya, `proxy_pass` bawaan memakai HTTP/1.0 ke backend dan nggak meneruskan dua header itu. Config berikut membandingkan location polos dengan location yang sudah disiapkan:
+A WebSocket starts as an ordinary HTTP request carrying the headers `Upgrade: websocket` and `Connection: Upgrade`. If the server agrees, it answers `101 Switching Protocols`, and the connection turns into a two-way channel. The problem is that the default `proxy_pass` uses HTTP/1.0 to the backend and doesn't pass those two headers on. The config below compares a plain location with one that has been prepared:
 
 ```nginx title="/etc/nginx/conf.d/chat.conf"
 map $http_upgrade $connection_upgrade {
@@ -80,9 +80,9 @@ server {
 }
 ```
 
-`map` membuat variabel `$connection_upgrade`: isinya `upgrade` kalau klien mengirim header `Upgrade`, dan `close` untuk request biasa. Block `map` harus berada di context `http`, dan file `conf.d` memang sudah di sana.
+`map` creates the variable `$connection_upgrade`: it holds `upgrade` when the client sends an `Upgrade` header, and `close` for ordinary requests. The `map` block must be in the `http` context, and `conf.d` files are already there.
 
-curl nggak bisa mengobrol lewat WebSocket, tapi cukup untuk melihat jabat tangannya. Koneksi yang berhasil dibiarkan terbuka, jadi `timeout 2` menghentikan curl setelah dua detik:
+curl can't chat over WebSocket, but it is enough to see the handshake. A successful connection is left open, so `timeout 2` stops curl after two seconds:
 
 ```bash
 sudo nginx -t && sudo nginx -s reload
@@ -112,11 +112,11 @@ Upgrade: websocket
 Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=
 ```
 
-Lewat location polos, backend menerima request biasa tanpa `Upgrade` dan menolaknya dengan 426. Lewat `/ws/`, jabat tangannya sampai, dan Nginx meneruskan data dua arah sampai salah satu pihak menutup koneksi.
+Through the plain location, the backend receives an ordinary request with no `Upgrade` and rejects it with 426. Through `/ws/`, the handshake gets through, and Nginx passes data both ways until one side closes the connection.
 
-## Streaming butuh buffer dimatikan
+## Streaming needs buffering off
 
-Secara bawaan, Nginx menampung respons backend di buffer dulu. Untuk halaman biasa ini menguntungkan, karena backend cepat bebas walaupun klien lambat. Tapi untuk Server-Sent Events atau jawaban LLM yang dikirim sepotong-sepotong, potongan kecil itu tertahan sampai buffer penuh atau respons selesai.
+By default, Nginx collects the backend response in a buffer first. For ordinary pages this is a benefit, because the backend is freed quickly even when the client is slow. But for Server-Sent Events or an LLM answer sent piece by piece, those small pieces are held back until the buffer is full or the response ends.
 
 ```nginx title="/etc/nginx/conf.d/chat.conf"
 map $http_upgrade $connection_upgrade {
@@ -160,7 +160,7 @@ server {
 }
 ```
 
-Config ini sekaligus menyiapkan location untuk dua bagian berikutnya.
+This config also sets up locations for the next two sections.
 
 ```bash
 sudo nginx -t && sudo nginx -s reload
@@ -171,7 +171,7 @@ nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
 nginx: configuration file /etc/nginx/nginx.conf test is successful
 ```
 
-Program Node berikut mencatat di detik ke berapa tiap baris tiba. Simpan sebagai `klien.mjs` dan jalankan dengan `node klien.mjs`:
+The Node program below records at which second each line arrives. Save it as `client.mjs` and run it with `node client.mjs`:
 
 ```js
 const decoder = new TextDecoder();
@@ -199,11 +199,11 @@ for (const path of ['/events-buffered', '/events']) {
   second 2: data: chunk 3
 ```
 
-Backend mengirim satu potongan tiap detik. Lewat `/events-buffered`, ketiganya baru sampai di detik kedua, saat respons selesai. Dengan `proxy_buffering off`, tiap potongan diteruskan begitu tiba. Kalau config Nginx-nya nggak bisa kamu ubah, backend bisa mengirim header `X-Accel-Buffering: no` dengan efek yang sama untuk respons itu saja.
+The backend sends one piece every second. Through `/events-buffered`, all three only arrive at the second mark, when the response is done. With `proxy_buffering off`, each piece is passed on as soon as it arrives. If you can't change the Nginx config, the backend can send the header `X-Accel-Buffering: no` with the same effect for that response only.
 
 ## proxy_read_timeout
 
-`proxy_read_timeout` membatasi berapa lama Nginx menunggu data berikutnya dari backend. Nilai bawaannya 60 detik, dan hitungannya mulai lagi setiap ada data yang datang, jadi stream yang rutin mengirim potongan aman. Backend `/slow` butuh tiga detik, sementara location-nya cuma memberi dua:
+`proxy_read_timeout` limits how long Nginx waits for the next data from the backend. The default is 60 seconds, and the count starts again every time data arrives, so a stream that sends pieces regularly is safe. The `/slow` backend needs three seconds, while its location only allows two:
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/slow
@@ -215,11 +215,11 @@ sudo tail -n 1 /var/log/nginx/error.log
 2026/12/11 20:49:02 [error] 15964#15964: *9 upstream timed out (110: Connection timed out) while reading response header from upstream, client: 127.0.0.1, server: localhost, request: "GET /slow HTTP/1.1", upstream: "http://127.0.0.1:9001/slow", host: "localhost:8080"
 ```
 
-Nginx menyerah dan menjawab `504 Gateway Time-out`. Di produksi, masalahnya biasanya terbalik: laporan berat atau model AI yang berpikir lama sebelum token pertama bisa melewati 60 detik. Naikkan `proxy_read_timeout` hanya di location yang memang butuh, misalnya `300s`. Timeout yang sama juga memutus koneksi WebSocket yang diam lebih lama dari batasnya, kecuali aplikasi mengirim ping secara berkala.
+Nginx gives up and answers `504 Gateway Time-out`. In production the problem is usually the opposite: a heavy report or an AI model that thinks for a long time before the first token can go past 60 seconds. Raise `proxy_read_timeout` only in the location that needs it, for example `300s`. The same timeout also cuts a WebSocket connection that stays quiet longer than its limit, unless the app sends pings regularly.
 
-## Batas ukuran upload
+## Upload size limit
 
-`client_max_body_size` membatasi besar body request, dan nilai bawaannya cuma `1m`. Foto 2 MB dari kamera HP pun sudah ditolak:
+`client_max_body_size` limits the size of the request body, and its default is only `1m`. Even a 2 MB photo from a phone camera is rejected:
 
 ```bash
 head -c 2M /dev/zero > photo.jpg
@@ -232,15 +232,15 @@ curl -s --data-binary @photo.jpg http://localhost:8080/upload-large
 received 2097152 bytes
 ```
 
-Respons `413` dikirim Nginx sendiri tanpa menghubungi backend. Directive ini bisa ditulis di `http`, `server`, atau `location`, jadi kamu bisa melonggarkannya hanya untuk endpoint upload.
+The `413` response is sent by Nginx itself without contacting the backend. This directive can be written in `http`, `server`, or `location`, so you can loosen it just for the upload endpoint.
 
 <Aside type="caution">
-Kalau aplikasimu juga punya batas upload, misalnya `upload_max_filesize` di PHP atau batas body di framework Node, naikkan keduanya. Nginx yang sudah longgar nggak ada artinya kalau aplikasi di belakangnya tetap menolak.
+If your app also has an upload limit, for example `upload_max_filesize` in PHP or the body limit in a Node framework, raise both. A loose Nginx means nothing if the app behind it still refuses the upload.
 </Aside>
 
-## Ringkasan
+## Summary
 
-- WebSocket lewat Nginx butuh `proxy_http_version 1.1` serta header `Upgrade` dan `Connection`, biasanya dengan `map $http_upgrade $connection_upgrade`.
-- SSE dan output LLM tertahan buffer secara bawaan. Matikan dengan `proxy_buffering off` di location-nya, atau kirim `X-Accel-Buffering: no` dari backend.
-- `proxy_read_timeout` (bawaan 60 detik) dihitung antar-potongan data, dan habisnya waktu berujung 504.
-- `client_max_body_size` bawaannya `1m`, dan body yang lebih besar dijawab 413 sebelum sampai ke aplikasi.
+- WebSocket through Nginx needs `proxy_http_version 1.1` and the `Upgrade` and `Connection` headers, usually with `map $http_upgrade $connection_upgrade`.
+- SSE and LLM output are held back by buffering by default. Turn it off with `proxy_buffering off` in that location, or send `X-Accel-Buffering: no` from the backend.
+- `proxy_read_timeout` (default 60 seconds) is counted between pieces of data, and running out of time ends in a 504.
+- `client_max_body_size` defaults to `1m`, and a bigger body is answered with 413 before it reaches the app.

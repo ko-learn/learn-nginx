@@ -1,33 +1,33 @@
 ---
-title: Checklist Produksi
-description: Daftar periksa sebelum konfigurasi Nginx melayani pengunjung sungguhan, masing-masing dengan potongan konfigurasi atau perintah untuk mengeceknya.
+title: "Production Checklist"
+description: "A checklist to go through before an Nginx config serves real visitors, each item with a config snippet or a command to check it."
 sidebar:
   order: 2
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Konfigurasi yang lancar di laptop belum tentu siap menerima pengunjung sungguhan. Daftar ini merangkum hal-hal dari bab sebelumnya ditambah beberapa yang baru, dalam urutan yang bisa kamu centang satu per satu sebelum toko dibuka untuk umum.
+A config that runs fine on a laptop isn't necessarily ready for real visitors. This list gathers items from earlier chapters plus a few new ones, in an order you can tick off one by one before the shop opens to the public.
 
-## Uji dulu, simpan di Git
+## Test first, keep it in Git
 
-Biasakan menggabungkan pengujian dan reload dalam satu baris. Kalau `nginx -t` gagal, `&&` membuat reload nggak pernah dijalankan dan server lama tetap melayani:
+Get into the habit of joining the test and the reload in one line. If `nginx -t` fails, `&&` means the reload never runs and the old server keeps serving:
 
 ```bash title="Ubuntu"
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-Simpan juga `/etc/nginx` di Git (`sudo git init` di folder itu sudah cukup sebagai awal). Saat perubahan baru bikin masalah, `git diff` langsung menunjukkan baris yang berubah, dan `git checkout` mengembalikannya. Jangan ikut menyimpan kunci privat TLS di repository itu.
+Keep `/etc/nginx` in Git too (`sudo git init` in that folder is enough to start). When a new change causes trouble, `git diff` shows the changed lines right away, and `git checkout` brings them back. Don't keep TLS private keys in that repository.
 
-## Yang sudah dibahas di bab lain
+## Covered in other chapters
 
-- HTTPS dengan pengalihan `return 301 https://$host$request_uri;` dari port 80, lihat [HTTPS](../../security/https/).
-- `server_tokens off;` dan snippet header keamanan dengan `always`, lihat [Header Keamanan](../../security/security-headers/).
-- `gzip_types` untuk CSS, JavaScript, dan JSON, plus `expires` untuk aset statis, lihat [Kompresi](../../performance/compression/) dan [Cache di Browser](../../performance/browser-cache/).
+- HTTPS with the redirect `return 301 https://$host$request_uri;` from port 80, see [HTTPS](../../security/https/).
+- `server_tokens off;` and the security header snippet with `always`, see [Security Headers](../../security/security-headers/).
+- `gzip_types` for CSS, JavaScript, and JSON, plus `expires` for static assets, see [Compression](../../performance/compression/) and [Browser Cache](../../performance/browser-cache/).
 
-## Tolak host asing, batasi ukuran, pantau koneksi
+## Reject strange hosts, limit sizes, watch connections
 
-Satu file berikut memuat tiga butir baru. Server pertama jadi `default_server` dan menjawab request dengan `Host` yang nggak dikenal pakai `444`, yaitu menutup koneksi tanpa respons, seperti di bab [Server Block](../../basics/server-block/). Bot yang memindai alamat IP servermu nggak akan sampai ke situs toko. Server kedua membatasi ukuran body, memendekkan timeout, dan membuka halaman `stub_status` khusus untuk localhost.
+The file below holds three new items. The first server becomes the `default_server` and answers requests with an unknown `Host` using `444`, which closes the connection without a response, as in the chapter [Server Blocks](../../basics/server-block/). Bots that scan the IP address of your server won't reach the shop site. The second server limits body sizes, shortens timeouts, and opens a `stub_status` page for localhost only.
 
 ```nginx title="/etc/nginx/conf.d/shop.conf"
 server {
@@ -68,7 +68,7 @@ nginx: configuration file /etc/nginx/nginx.conf test is successful
 curl: (52) Empty reply from server
 ```
 
-`client_max_body_size` default-nya 1 MB. Naikkan sesuai upload terbesar yang memang kamu terima, dan biarkan Nginx menolak sisanya dengan `413` sebelum body itu sampai ke aplikasi:
+`client_max_body_size` defaults to 1 MB. Raise it to the largest upload you really accept, and let Nginx reject the rest with `413` before the body reaches the app:
 
 ```bash
 head -c 6000000 /dev/zero > big-photo.jpg
@@ -79,21 +79,21 @@ curl -s -o /dev/null -w '%{http_code}\n' --data-binary @big-photo.jpg http://loc
 413
 ```
 
-Timeout 60 detik bawaan Nginx terlalu longgar untuk klien yang mengirim body sangat pelan. `client_body_timeout` dan `send_timeout` di atas memendekkannya, sementara `proxy_read_timeout` diatur per location untuk backend yang memang lambat, seperti di bab [WebSocket, Streaming, dan Timeout](../../proxy/websocket-streaming/).
+The default Nginx timeout of 60 seconds is too loose for a client that sends its body very slowly. `client_body_timeout` and `send_timeout` above shorten it, while `proxy_read_timeout` is set per location for backends that really are slow, as in the chapter [WebSocket, Streaming, and Timeouts](../../proxy/websocket-streaming/).
 
-## Worker, rotasi log, dan stub_status
+## Workers, log rotation, and stub_status
 
-`nginx.conf` dari Ubuntu sudah berisi `worker_processes auto;` (satu worker per core CPU) dan `worker_connections 768;` di blok `events`. Jumlah koneksi maksimal kira-kira hasil kali keduanya, dan sebagai reverse proxy satu pengunjung memakai dua koneksi, ke klien dan ke backend. Untuk situs ramai, naikkan `worker_connections` ke 2048 atau 4096.
+The Ubuntu `nginx.conf` already has `worker_processes auto;` (one worker per CPU core) and `worker_connections 768;` in the `events` block. The maximum number of connections is roughly the product of the two, and as a reverse proxy one visitor uses two connections, one to the client and one to the backend. For a busy site, raise `worker_connections` to 2048 or 4096.
 
-Paket Ubuntu juga sudah memasang `/etc/logrotate.d/nginx`, yang memutar dan memadatkan log lama secara berkala, jadi `access.log` nggak tumbuh sampai disk penuh. Cek isinya sekali dengan `cat`, dan uji tanpa mengubah apa pun lewat `sudo logrotate -d /etc/logrotate.d/nginx`.
+The Ubuntu package also installs `/etc/logrotate.d/nginx`, which rotates and compresses old logs on a schedule, so `access.log` doesn't grow until the disk is full. Look at its contents once with `cat`, and test it without changing anything using `sudo logrotate -d /etc/logrotate.d/nginx`.
 
-Untuk pemantauan dasar, `stub_status` menampilkan penghitung koneksi:
+For basic monitoring, `stub_status` shows connection counters:
 
 ```bash
 curl -s http://localhost:8080/nginx-status
 ```
 
-Angkanya bergantung pada berapa request yang sudah masuk. Pada Nginx yang baru dinyalakan dan cuma menerima request dari bab ini (termasuk request ke halaman status itu sendiri), hasilnya seperti ini:
+The numbers depend on how many requests have come in. On an Nginx that was just started and has only received the requests from this chapter (including the request to the status page itself), the result looks like this:
 
 ```text
 Active connections: 1
@@ -102,15 +102,15 @@ server accepts handled requests
 Reading: 0 Writing: 1 Waiting: 0
 ```
 
-`Active connections` berisi koneksi yang sedang terbuka, termasuk request ini sendiri. Tiga angka di baris ketiga menghitung total koneksi yang diterima, yang ditangani, dan jumlah request sejak Nginx start. Di sini ketiganya sama karena tiap curl membuka satu koneksi untuk satu request. Di server sungguhan, browser memakai satu koneksi untuk banyak request, jadi angka `requests` biasanya jauh lebih besar. Kalau `accepts` dan `handled` mulai berbeda, berarti ada koneksi yang dibuang karena `worker_connections` habis.
+`Active connections` holds the connections that are open right now, including this request. The three numbers on the third line count the total connections accepted, the connections handled, and the requests since Nginx started. Here all three are equal because each curl opens one connection for one request. On a real server a browser uses one connection for many requests, so the `requests` number is usually much larger. If `accepts` and `handled` start to differ, some connections were dropped because `worker_connections` ran out.
 
-<Aside type="tip" title="Kalau dikerjakan AI agent">
-Sebelum konfigurasi buatan agent naik ke produksi, jalankan `sudo nginx -T | grep -nE 'listen|server_name|autoindex|proxy_cache |client_max_body_size|ssl_protocols|add_header'` lalu periksa hasilnya: setiap port punya satu `default_server`, `autoindex on` nggak muncul di folder sensitif, `client_max_body_size 0` (tanpa batas) nggak ada, `ssl_protocols` nggak memuat `TLSv1` atau `TLSv1.1`, dan setiap location yang punya `add_header` sendiri masih meng-include header keamanan.
+<Aside type="tip" title="If an AI agent does the work">
+Before a config made by an agent goes to production, run `sudo nginx -T | grep -nE 'listen|server_name|autoindex|proxy_cache |client_max_body_size|ssl_protocols|add_header'` and check the result: every port has one `default_server`, `autoindex on` doesn't appear on sensitive folders, there is no `client_max_body_size 0` (no limit), `ssl_protocols` doesn't include `TLSv1` or `TLSv1.1`, and every location that has its own `add_header` still includes the security headers.
 </Aside>
 
-## Ringkasan
+## Summary
 
-- Selalu `nginx -t && systemctl reload nginx`, dan simpan `/etc/nginx` di Git tanpa kunci privat.
-- Pastikan HTTPS, header keamanan, kompresi, dan cache aset sudah terpasang sesuai bab-bab sebelumnya.
-- `default_server` dengan `return 444` menolak host asing, sementara `client_max_body_size` dan timeout yang wajar melindungi aplikasi dari body besar dan klien lambat.
-- `worker_connections` menentukan kapasitas koneksi, logrotate bawaan Ubuntu mengurus ukuran log, dan `stub_status` yang dibatasi ke localhost memberi angka pemantauan dasar.
+- Always run `nginx -t && systemctl reload nginx`, and keep `/etc/nginx` in Git without private keys.
+- Make sure HTTPS, security headers, compression, and asset caching are set up as in the earlier chapters.
+- A `default_server` with `return 444` rejects strange hosts, while `client_max_body_size` and reasonable timeouts protect the app from large bodies and slow clients.
+- `worker_connections` sets connection capacity, the logrotate that comes with Ubuntu looks after log size, and a `stub_status` limited to localhost gives basic monitoring numbers.

@@ -1,27 +1,27 @@
 ---
-title: Pengenalan Nginx
-description: Pekerjaan yang biasa diserahkan ke Nginx, cara kerjanya di balik layar, dan kapan sebuah aplikasi sebenarnya nggak butuh Nginx.
+title: "Introduction to Nginx"
+description: "The jobs people usually hand to Nginx, how it works behind the scenes, and when an app doesn't really need Nginx at all."
 sidebar:
   order: 1
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Aplikasi toko kopimu udah jalan mulus di laptop lewat `npm run dev`. Begitu mau dipasang di server, muncul urusan baru: siapa yang menjawab di port 80 dan 443, siapa yang memegang sertifikat HTTPS, dan siapa yang mengirim ratusan file gambar? Di banyak server, semua itu dikerjakan Nginx.
+Your coffee shop app already runs smoothly on your laptop through `npm run dev`. The moment you want to put it on a server, new questions show up: who answers on ports 80 and 443, who holds the HTTPS certificate, and who sends hundreds of image files? On many servers, Nginx does all of that.
 
-## Pekerjaan yang biasa diserahkan ke Nginx
+## The jobs usually handed to Nginx
 
-Nginx (dibaca "engine-x") bisa berdiri sendiri sebagai web server, tapi di kebanyakan server dia dipasang sebagai pintu depan aplikasi. Tugas yang paling sering diberikan kepadanya:
+Nginx (pronounced "engine-x") can stand alone as a web server, but on most servers it is installed as the front door of an application. The tasks it is given most often:
 
-- Menyajikan file statis seperti HTML, CSS, JavaScript, dan gambar langsung dari disk, tanpa melewati aplikasi.
-- Reverse proxy. Request dari browser diterima Nginx, lalu diteruskan ke aplikasi yang jalan di port lain.
-- Membagi request ke beberapa salinan aplikasi (load balancing).
-- TLS termination: sertifikat dan enkripsi HTTPS diurus Nginx, jadi aplikasi di belakangnya cukup bicara HTTP biasa.
-- Menyimpan respons aplikasi di cache supaya request yang sama nggak perlu dihitung ulang.
+- Serving static files such as HTML, CSS, JavaScript, and images straight from disk, without going through the app.
+- Reverse proxy. Nginx receives the request from the browser, then passes it on to the app running on another port.
+- Spreading requests across several copies of the app (load balancing).
+- TLS termination: Nginx handles the HTTPS certificate and encryption, so the app behind it only needs to speak plain HTTP.
+- Keeping app responses in a cache so the same request doesn't have to be computed again.
 
-## Posisinya di antara browser dan aplikasi
+## Where it sits between the browser and the app
 
-Di server, alurnya kira-kira begini:
+On the server, the flow looks roughly like this:
 
 ```text
 browser --HTTPS--> Nginx (port 443) --HTTP--> app (127.0.0.1:3000)
@@ -29,9 +29,9 @@ browser --HTTPS--> Nginx (port 443) --HTTP--> app (127.0.0.1:3000)
                      +--> static files in /var/www/shop
 ```
 
-Aplikasi cukup mendengarkan di `127.0.0.1`, jadi nggak bisa dihubungi langsung dari luar server. Pintu masuknya cuma satu, yaitu Nginx.
+The app only needs to listen on `127.0.0.1`, so it can't be reached directly from outside the server. The only way in is Nginx.
 
-Contoh berikut memperlihatkan alur itu di port 8080. Sintaksnya dibahas di bab-bab berikutnya. Aplikasinya diwakili server Node kecil yang menjawab dengan JSON:
+The example below shows that flow on port 8080. The syntax is covered in the next chapters. The app is played by a small Node server that answers with JSON:
 
 ```js title="backend-server.js"
 const http = require('node:http');
@@ -69,7 +69,7 @@ server {
 <h1>Senja Coffee Shop</h1>
 ```
 
-`nginx -t` mengecek config, dan `nginx -s reload` menyuruh Nginx memakainya. Setelah itu, curl berperan sebagai browser:
+`nginx -t` checks the config, and `nginx -s reload` tells Nginx to use it. After that, curl plays the part of the browser:
 
 ```bash
 sudo nginx -t && sudo nginx -s reload
@@ -91,33 +91,33 @@ Connection: keep-alive
 {"products":["milk coffee","toast"],"path":"/api/products"}
 ```
 
-Dua request itu masuk lewat port yang sama. Halaman utama diambil Nginx dari `/var/www/shop/index.html`, dan `/api/products` diteruskan ke Node. Header `Server` di respons kedua ditulis Nginx, walaupun isi JSON-nya dibuat aplikasi. Versi di header itu mengikuti Nginx yang terpasang. Paket Ubuntu 24.04, misalnya, menulis `Server: nginx/1.24.0 (Ubuntu)`.
+Both requests come in through the same port. The home page is taken by Nginx from `/var/www/shop/index.html`, and `/api/products` is passed on to Node. The `Server` header in the second response is written by Nginx, even though the JSON body was made by the app. The version in that header follows the installed Nginx. The Ubuntu 24.04 package, for example, writes `Server: nginx/1.24.0 (Ubuntu)`.
 
-## Master dan worker
+## Master and workers
 
-Nginx yang sedang jalan terdiri dari beberapa proses. Proses master berjalan sebagai root: dia membaca config, membuka port, lalu menyalakan proses worker. Worker inilah yang melayani koneksi, dan di Ubuntu mereka berjalan sebagai user `www-data`. Jumlahnya biasanya sama dengan jumlah core CPU, sesuai baris `worker_processes auto;` di `nginx.conf`.
+A running Nginx is made of several processes. The master process runs as root: it reads the config, opens the ports, then starts the worker processes. The workers handle the connections, and on Ubuntu they run as the `www-data` user. Their number usually equals the number of CPU cores, following the line `worker_processes auto;` in `nginx.conf`.
 
 ```bash title="Ubuntu"
 ps -C nginx -o pid,user,cmd
 ```
 
-Hasilnya satu baris `nginx: master process` milik root dan beberapa baris `nginx: worker process` milik `www-data`.
+The result is one `nginx: master process` line owned by root and several `nginx: worker process` lines owned by `www-data`.
 
-Satu worker sanggup memegang ribuan koneksi karena dia nggak pernah diam menunggu. Bayangkan kasir kedai kopi yang langsung melayani antrean berikutnya setelah mencatat pesanan, lalu kembali ke pesanan pertama saat barista memanggil. Selagi sebuah koneksi menunggu data dari jaringan atau dari aplikasi, worker mengurus koneksi lain, dan sistem operasi memberi tahu kapan koneksi itu siap dilanjutkan. Karena itu Nginx tetap hemat memori walaupun banyak pengunjung tersambung lewat sinyal HP yang lambat.
+One worker can hold thousands of connections because it never sits idle waiting. Picture a coffee shop cashier who writes down an order and immediately serves the next person in line, then goes back to the first order when the barista calls. While one connection waits for data from the network or from the app, the worker handles other connections, and the operating system says when that connection is ready to continue. That is why Nginx stays light on memory even when many visitors are connected through slow mobile signals.
 
-## Kapan nggak perlu Nginx
+## When you don't need Nginx
 
-Saat development, server bawaan framework seperti `npm run dev` atau `php artisan serve` udah cukup. Platform seperti Vercel, Netlify, atau Cloud Run juga sudah menyediakan proxy dan HTTPS di depan aplikasimu, jadi Nginx tambahan cuma menambah satu lapisan yang harus dirawat. Nginx baru terasa gunanya saat kamu mengurus server sendiri dan butuh satu pintu yang rapi untuk beberapa aplikasi sekaligus.
+During development, the built-in server of a framework, like `npm run dev` or `php artisan serve`, is enough. Platforms like Vercel, Netlify, or Cloud Run also already provide a proxy and HTTPS in front of your app, so an extra Nginx only adds one more layer to look after. Nginx starts to pay off when you run your own server and need one tidy front door for several apps at once.
 
-<Aside type="tip" title="Kalau dikerjakan AI agent">
-- Jalankan `sudo nginx -t` sendiri sebelum reload dan pastikan baris terakhirnya berbunyi `test is successful`.
-- Uji tiap URL yang penting dengan `curl -i`, termasuk sub-path seperti `/api/products/7`, lalu cocokkan status dan isinya dengan yang kamu harapkan.
-- Setelah reload, lihat `sudo tail -n 5 /var/log/nginx/error.log` untuk mencari error baru.
+<Aside type="tip" title="If an AI agent does the work">
+- Run `sudo nginx -t` yourself before reloading, and make sure its last line says `test is successful`.
+- Test every important URL with `curl -i`, including sub-paths like `/api/products/7`, then compare the status and body with what you expect.
+- After the reload, look at `sudo tail -n 5 /var/log/nginx/error.log` for new errors.
 </Aside>
 
-## Ringkasan
+## Summary
 
-- Nginx biasanya berdiri di depan aplikasi: mengirim file statis, meneruskan request, membagi beban, mengurus HTTPS, dan menyimpan cache.
-- Aplikasi cukup mendengarkan di `127.0.0.1`, dan semua klien masuk lewat Nginx.
-- Master membaca config dan mengatur worker. Worker melayani banyak koneksi sekaligus tanpa menunggu satu per satu.
-- Untuk development lokal atau platform yang sudah punya proxy sendiri, Nginx sering bisa dilewati.
+- Nginx usually stands in front of an app: it sends static files, passes requests on, spreads the load, handles HTTPS, and keeps a cache.
+- The app only needs to listen on `127.0.0.1`, and every client comes in through Nginx.
+- The master reads the config and manages the workers. Workers serve many connections at once without waiting on them one by one.
+- For local development, or platforms that already have their own proxy, Nginx can often be skipped.

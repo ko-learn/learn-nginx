@@ -1,15 +1,15 @@
 ---
-title: Menyajikan File Statis
-description: root dan alias, index dan try_files, fallback untuk single-page app, Content-Type dari mime.types, autoindex, serta menutup akses ke file tersembunyi.
+title: "Serving Static Files"
+description: "root and alias, index and try_files, a fallback for single-page apps, Content-Type from mime.types, autoindex, and blocking hidden files."
 sidebar:
   order: 3
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Mengirim file dari disk termasuk pekerjaan paling dasar Nginx, dan biasanya juga yang pertama kali bikin bingung: file jelas ada di server, tapi browser dapat 404. Hampir selalu penyebabnya cara Nginx menyusun path file dari URL.
+Sending files from disk is one of Nginx's most basic jobs, and usually the first one that confuses people: the file is clearly on the server, but the browser gets a 404. The cause is almost always how Nginx builds the file path from the URL.
 
-Siapkan dulu beberapa file untuk toko:
+First prepare a few files for the shop:
 
 ```bash
 sudo mkdir -p /var/www/shop/css /var/www/shop/dashboard /var/www/shop/downloads /var/www/assets/img
@@ -22,9 +22,9 @@ echo 'DB_PASSWORD=secret' | sudo tee /var/www/shop/.env > /dev/null
 echo 'not a real image' | sudo tee /var/www/assets/img/logo.png > /dev/null
 ```
 
-## root dan alias
+## root and alias
 
-Dengan `root`, path file dibentuk dari nilai `root` ditambah URL lengkap. `alias` bekerja beda: bagian URL yang cocok dengan location dibuang dulu, lalu sisanya ditempel ke nilai `alias`.
+With `root`, the file path is the `root` value plus the full URL. `alias` works differently: the part of the URL that matched the location is removed first, and the rest is attached to the `alias` value.
 
 ```nginx title="/etc/nginx/conf.d/shop.conf"
 server {
@@ -59,11 +59,11 @@ nginx: configuration file /etc/nginx/nginx.conf test is successful
 2026/12/11 20:44:50 [error] 47008#47008: *3 open() "/var/www/assets/imglogo.png" failed (2: No such file or directory), client: 127.0.0.1, server: localhost, request: "GET /photos/logo.png HTTP/1.1", host: "localhost:8080"
 ```
 
-`/css/style.css` jadi `/var/www/shop/css/style.css`, dan `/images/logo.png` jadi `/var/www/assets/img/logo.png`. Di `/photos/`, bagian `/photos/` dibuang beserta garis miringnya, jadi sisa `logo.png` menempel langsung ke `img`. Baris terakhir dari error log memperlihatkan path yang sebenarnya dicari, `/var/www/assets/imglogo.png`, dan dari situ kesalahan seperti ini biasanya langsung ketahuan. Pasangkan selalu garis miring di ujung location dengan garis miring di ujung `alias`.
+`/css/style.css` becomes `/var/www/shop/css/style.css`, and `/images/logo.png` becomes `/var/www/assets/img/logo.png`. In `/photos/`, the `/photos/` part is removed along with its slash, so the leftover `logo.png` sticks straight onto `img`. The last line of the error log shows the path Nginx actually looked for, `/var/www/assets/imglogo.png`, and a mistake like this is usually obvious from there. Always pair a trailing slash on the location with a trailing slash on the `alias`.
 
-## index, try_files, dan single-page app
+## index, try_files, and single-page apps
 
-Config berikut mengganti yang tadi. Untuk URL berupa folder, Nginx mencari file yang disebut `index` (nilai bawaannya `index.html`). `try_files` mencoba kandidat dari kiri ke kanan: file yang persis, lalu folder, dan kalau dua-duanya nggak ada, 404.
+The config below replaces the previous one. For a URL that is a folder, Nginx looks for the file named by `index` (the default is `index.html`). `try_files` tries candidates from left to right: the exact file, then the folder, and if neither exists, a 404.
 
 ```nginx title="/etc/nginx/conf.d/shop.conf"
 server {
@@ -90,7 +90,7 @@ server {
 }
 ```
 
-Dasbor di `/dashboard/` anggap saja single-page app. URL seperti `/dashboard/orders/42` cuma dikenal JavaScript di browser, jadi Nginx harus mengirim `index.html` untuk semua path yang nggak ada filenya.
+Treat the dashboard at `/dashboard/` as a single-page app. A URL like `/dashboard/orders/42` is only known to JavaScript in the browser, so Nginx has to send `index.html` for every path that has no file.
 
 ```bash
 sudo nginx -t && sudo nginx -s reload
@@ -108,11 +108,11 @@ nginx: configuration file /etc/nginx/nginx.conf test is successful
 200 text/html /dashboard/app.js
 ```
 
-Jebakannya ada di baris terakhir: file JavaScript yang salah nama ikut dijawab `index.html` dengan status 200, dan browser baru protes saat mencoba menjalankan HTML sebagai skrip. Kalau aset dasbor punya folder sendiri, beri folder itu location dengan `try_files $uri =404;`.
+The trap is on the last line: a misspelled JavaScript file is also answered with `index.html` and a status of 200, and the browser only complains when it tries to run HTML as a script. If the dashboard assets have their own folder, give that folder a location with `try_files $uri =404;`.
 
-## Content-Type dari mime.types
+## Content-Type from mime.types
 
-Header `Content-Type` dipilih dari ekstensi file sesuai daftar di `mime.types`. File tanpa ekstensi yang dikenal mendapat `default_type` dari `nginx.conf`, yaitu `application/octet-stream`, dan browser akan mengunduhnya alih-alih menampilkannya.
+The `Content-Type` header is chosen from the file extension using the list in `mime.types`. A file without a known extension gets the `default_type` from `nginx.conf`, which is `application/octet-stream`, and the browser will download it instead of showing it.
 
 ```bash
 for url in /css/style.css /hours.json /images/logo.png /downloads/catalog; do
@@ -127,11 +127,11 @@ image/png /images/logo.png
 application/octet-stream /downloads/catalog
 ```
 
-Nginx nggak membaca isi file. `logo.png` di contoh ini cuma teks biasa, tapi tetap dikirim sebagai `image/png`.
+Nginx doesn't read the contents of a file. `logo.png` in this example is just plain text, but it is still sent as `image/png`.
 
-## autoindex, 403, dan file tersembunyi
+## autoindex, 403, and hidden files
 
-`autoindex on` membuat daftar isi folder kalau folder itu nggak punya `index.html`. Tanpa `autoindex`, folder seperti itu dijawab 403, dan error log mencatat `directory index of ... is forbidden`. Status 403 juga muncul kalau file ada tapi nggak bisa dibaca user `www-data`. Kalau filenya memang nggak ada, jawabannya 404.
+`autoindex on` lists the contents of a folder when it has no `index.html`. Without `autoindex`, such a folder is answered with 403, and the error log records `directory index of ... is forbidden`. A 403 also appears when the file exists but the `www-data` user can't read it. If the file doesn't exist, the answer is 404.
 
 ```bash
 curl -s http://localhost:8080/downloads/ | grep -o '>[^<]*</a>'
@@ -145,7 +145,7 @@ curl -s http://localhost:8080/.env
 DB_PASSWORD=secret
 ```
 
-Daftar buatan `autoindex` berupa halaman HTML, dan `grep` di atas cuma mengambil teks link-nya. File yang namanya diawali titik nggak muncul di daftar, tapi tetap bisa diunduh kalau orang menebak namanya. Isi `.env` di atas bocor begitu saja, dan hal yang sama berlaku untuk folder `.git`. Tutup semua path yang mengandung bagian berawalan titik:
+The list that `autoindex` builds is an HTML page, and the `grep` above only picks out the link text. Files whose names start with a dot don't show up in the list, but they can still be downloaded if someone guesses the name. The contents of `.env` above leak just like that, and the same goes for a `.git` folder. Close off every path that has a part starting with a dot:
 
 ```nginx title="/etc/nginx/conf.d/shop.conf"
 server {
@@ -192,12 +192,12 @@ nginx: configuration file /etc/nginx/nginx.conf test is successful
 ```
 
 <Aside type="caution">
-Regex ini juga menutup `/.well-known/`, folder yang dipakai verifikasi sertifikat Let's Encrypt mode webroot. Kalau situsmu memakainya, ganti polanya jadi `location ~ /\.(?!well-known/)`.
+This regex also blocks `/.well-known/`, the folder used by Let's Encrypt certificate verification in webroot mode. If your site uses it, change the pattern to `location ~ /\.(?!well-known/)`.
 </Aside>
 
-## Ringkasan
+## Summary
 
-- `root` menambahkan URL lengkap ke path, dan `alias` mengganti bagian URL yang cocok dengan location. Garis miring di ujung keduanya harus kompak.
-- `try_files $uri $uri/ =404` mencoba file, lalu folder, lalu 404. Fallback SPA `try_files $uri /index.html` juga menelan aset yang salah nama.
-- `Content-Type` ditentukan ekstensi lewat `mime.types`, dengan `application/octet-stream` sebagai cadangan.
-- Folder tanpa index dijawab 403 kecuali `autoindex on`, dan `location ~ /\. { deny all; }` menutup `.env` serta `.git`.
+- `root` adds the full URL to the path, and `alias` replaces the part of the URL that matched the location. The trailing slashes on both must agree.
+- `try_files $uri $uri/ =404` tries the file, then the folder, then a 404. The SPA fallback `try_files $uri /index.html` also swallows misspelled assets.
+- `Content-Type` comes from the extension through `mime.types`, with `application/octet-stream` as the fallback.
+- A folder without an index gets 403 unless `autoindex on` is set, and `location ~ /\. { deny all; }` closes off `.env` and `.git`.

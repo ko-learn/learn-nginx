@@ -1,17 +1,17 @@
 ---
-title: Membatasi Laju Permintaan
-description: Melindungi server dari lonjakan permintaan dengan limit_req, memilih kunci yang tepat, mengatur burst, dan mengembalikan status 429 yang jelas kepada klien yang melewati batas.
+title: "Rate Limiting"
+description: "Protect the server from request spikes with limit_req, pick the right key, set the burst, and return a clear 429 status to clients that go over the limit."
 sidebar:
   order: 4
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Satu klien yang salah konfigurasi bisa mengirim ribuan permintaan per detik dan menumbangkan aplikasi untuk semua orang. Nginx bisa membatasi laju di depan aplikasi, sebelum permintaan menyentuh kodemu sama sekali.
+One misconfigured client can send thousands of requests per second and bring the app down for everyone. Nginx can limit the rate in front of the app, before a request touches your code at all.
 
-## Zona dan batas
+## Zone and limit
 
-Pembatasan dua langkah. Pertama, definisikan zona memori yang menghitung permintaan per kunci dengan `limit_req_zone`. Kedua, terapkan zona itu di lokasi dengan `limit_req`.
+Limiting takes two steps. First, define a memory zone that counts requests per key with `limit_req_zone`. Second, apply that zone in a location with `limit_req`.
 
 ```nginx title="nginx.conf"
 http {
@@ -28,39 +28,39 @@ http {
 }
 ```
 
-Kuncinya `$binary_remote_addr`, yaitu alamat IP klien dalam bentuk ringkas. Zona `per_ip` memakai 10 MB memori, cukup untuk puluhan ribu alamat. Laju `5r/s` berarti rata-rata lima permintaan per detik per alamat.
+The key is `$binary_remote_addr`, the client's IP address in compact form. The `per_ip` zone uses 10 MB of memory, enough for tens of thousands of addresses. The rate `5r/s` means five requests per second on average per address.
 
 ## Burst
 
-Lalu lintas nyata nggak rata: halaman yang memuat beberapa panggilan API sekaligus mengirim lonjakan kecil. `burst=10` mengizinkan sampai sepuluh permintaan tambahan di atas laju. Tanpa `nodelay`, permintaan berlebih diantre dan dilayani pada laju yang diizinkan. Dengan `nodelay`, burst dilayani langsung, tapi slot-nya baru pulih bertahap sesuai laju.
+Real traffic isn't even: a page that loads several API calls at once sends a small spike. `burst=10` allows up to ten extra requests above the rate. Without `nodelay`, the extra requests are queued and served at the allowed rate. With `nodelay`, the burst is served right away, but its slots only recover gradually at the set rate.
 
-Contoh: dengan laju 5 per detik dan burst 10, klien bisa mengirim 11 permintaan sekaligus, lalu permintaan ke-12 ditolak sampai slot pulih. Untuk API, kombinasi `burst` dan `nodelay` biasanya lebih ramah daripada antrean yang memperlambat semua orang.
+For example, with a rate of 5 per second and a burst of 10, a client can send 11 requests at once, and then the 12th request is rejected until slots recover. For an API, the combination of `burst` and `nodelay` is usually friendlier than a queue that slows everyone down.
 
-## Status penolakan
+## Rejection status
 
-Bawaan Nginx mengembalikan 503 untuk permintaan yang ditolak, yang menyesatkan karena terlihat seperti server rusak. Ubah ke 429 dengan `limit_req_status 429` supaya klien tahu persis alasannya, dan tambahkan catatan agar penolakan terlihat di log.
+By default Nginx returns 503 for a rejected request, which is misleading because it looks like a broken server. Change it to 429 with `limit_req_status 429` so the client knows exactly why, and add a note so rejections show up in the log.
 
 ```nginx title="nginx.conf"
 limit_req_log_level warn;
 ```
 
-Penolakan muncul sebagai peringatan di log galat, dan lonjakan di sana menandakan klien rusak atau serangan.
+Rejections appear as warnings in the error log, and a spike there points to a broken client or an attack.
 
-## Memilih kunci
+## Choosing the key
 
-Alamat IP gampang tapi bisa menghukum banyak orang di balik satu NAT, seperti kantor atau kampus. Untuk API dengan kunci, batasi per kunci API lewat header dengan memakai variabel `$http_x_api_key`. Untuk melindungi endpoint sensitif seperti login, pasang zona terpisah dengan laju lebih ketat, misalnya satu permintaan per detik.
+An IP address is easy but can punish many people behind one NAT, like an office or a campus. For an API with keys, limit per API key through a header using the variable `$http_x_api_key`. To protect sensitive endpoints like login, set up a separate zone with a stricter rate, for example one request per second.
 
-## Uji sebelum pasang
+## Test before you deploy
 
-Setelah mengubah konfigurasi, jalankan `nginx -t` untuk memeriksa sintaks, lalu uji dengan sekumpulan permintaan cepat dan pastikan sebagian dijawab 429. Pantau juga penolakan setelah rilis untuk memastikan klien sah nggak ikut terkena.
+After changing the config, run `nginx -t` to check the syntax, then test with a batch of quick requests and make sure some are answered with 429. Watch the rejections after release too, to be sure legitimate clients aren't caught as well.
 
-<Aside type="tip" title="Kalau dikerjakan AI agent">
-Periksa konfigurasi dari agent: ada `limit_req_status 429`, burst masuk akal untuk lalu lintas nyata, dan endpoint login punya batas lebih ketat. Pastikan nggak membatasi alamat load balancer sendiri sehingga semua pengguna terhitung satu klien.
+<Aside type="tip" title="If an AI agent does the work">
+Check the agent's config: there is a `limit_req_status 429`, the burst makes sense for real traffic, and the login endpoint has a stricter limit. Make sure it doesn't limit the address of your own load balancer, which would count all users as one client.
 </Aside>
 
-## Ringkasan
+## Summary
 
-- `limit_req_zone` mendefinisikan zona penghitung, dan `limit_req` menerapkannya di lokasi.
-- `burst` mengizinkan lonjakan kecil, dan `nodelay` melayaninya tanpa antre.
-- Ubah status penolakan ke 429 supaya klien tahu alasannya.
-- Pilih kunci yang adil, dan beri batas lebih ketat untuk endpoint sensitif.
+- `limit_req_zone` defines the counting zone, and `limit_req` applies it in a location.
+- `burst` allows small spikes, and `nodelay` serves them without queueing.
+- Change the rejection status to 429 so clients know the reason.
+- Pick a fair key, and give sensitive endpoints a stricter limit.

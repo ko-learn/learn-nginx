@@ -1,17 +1,17 @@
 ---
-title: Cache di Browser
-description: Mengatur expires dan Cache-Control untuk aset statis dan HTML, memanfaatkan ETag untuk respons 304, dan menghindari jebakan add_header.
+title: "Browser Cache"
+description: "Set expires and Cache-Control for static assets and HTML, use ETag for 304 responses, and avoid the add_header trap."
 sidebar:
   order: 2
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Setiap kali pengunjung pindah halaman di toko, browser bisa meminta ulang `style.css` dan logo yang sama persis. Header cache memberi tahu browser berapa lama sebuah file boleh dipakai ulang, dan kapan dia harus bertanya lagi ke server.
+Every time a visitor moves between pages in the shop, the browser may ask again for the exact same `style.css` and logo. Cache headers tell the browser how long a file may be reused, and when it has to ask the server again.
 
-## expires untuk aset statis
+## expires for static assets
 
-Aturannya dibagi per folder. Aset di `/assets/` jarang berubah, file hasil build di `/build/` punya nama unik, dan HTML di luar keduanya harus selalu segar:
+The rules are split by folder. Assets in `/assets/` rarely change, build output in `/build/` has unique names, and HTML outside both must always be fresh:
 
 ```nginx title="/etc/nginx/conf.d/shop.conf"
 server {
@@ -58,11 +58,11 @@ Cache-Control: max-age=2592000
 Accept-Ranges: bytes
 ```
 
-Satu baris `expires 30d` menghasilkan dua header. `Expires` berisi tanggal 30 hari ke depan untuk browser lama, dan `Cache-Control: max-age=2592000` berisi durasi yang sama dalam detik. Selama 30 hari itu, browser memakai salinannya sendiri tanpa menghubungi server.
+The single line `expires 30d` produces two headers. `Expires` holds a date 30 days ahead for old browsers, and `Cache-Control: max-age=2592000` holds the same duration in seconds. For those 30 days, the browser uses its own copy without contacting the server.
 
-## immutable untuk file ber-fingerprint
+## immutable for fingerprinted files
 
-Tool build seperti Vite atau webpack menamai file dengan potongan hash isinya, misalnya `app.3f9a1c.js`. Begitu isinya berubah, namanya ikut berubah, jadi file lama boleh disimpan selama setahun. `immutable` menambahkan janji bahwa isi file itu nggak akan pernah berubah, sehingga browser nggak mengecek ulang walaupun halaman di-refresh.
+Build tools like Vite or webpack name files with a piece of the content hash, for example `app.3f9a1c.js`. When the content changes, the name changes too, so the old file may be kept for a year. `immutable` adds a promise that the content of that file will never change, so the browser doesn't check again even when the page is refreshed.
 
 ```bash
 curl -I http://localhost:8080/build/app.3f9a1c.js
@@ -81,11 +81,11 @@ Cache-Control: public, max-age=31536000, immutable
 Accept-Ranges: bytes
 ```
 
-Jangan pasang aturan ini untuk file bernama tetap seperti `style.css`. Kalau isinya diganti, pengunjung lama bisa terjebak dengan versi kedaluwarsa sampai setahun.
+Don't apply this rule to files with fixed names like `style.css`. If the content is replaced, old visitors can be stuck with an outdated version for up to a year.
 
-## HTML: no-cache dan respons 304
+## HTML: no-cache and 304 responses
 
-`no-cache` sering disalahpahami sebagai larangan menyimpan. Artinya justru "boleh disimpan, tapi tanya server dulu sebelum dipakai". Larangan menyimpan ditulis dengan `no-store`. Pertanyaan ke server itu murah karena Nginx otomatis memberi `ETag` dan `Last-Modified` pada file statis, dan browser mengirim balik nilainya:
+`no-cache` is often misread as a ban on storing. It actually means "may be stored, but ask the server first before using it". The ban on storing is written `no-store`. The question to the server is cheap because Nginx automatically adds `ETag` and `Last-Modified` to static files, and the browser sends their values back:
 
 ```bash
 etag=$(curl -sI http://localhost:8080/ | grep -i '^etag' | cut -d' ' -f2 | tr -d '\r')
@@ -102,11 +102,11 @@ ETag: "6b1bfd72-13"
 Cache-Control: no-cache
 ```
 
-`304 Not Modified` datang tanpa body, jadi browser cukup memakai salinan yang sudah ada. Nilai ETag dari Nginx dibentuk dari waktu modifikasi dan ukuran file. Coba ubah isi `index.html`, lalu ulangi curl kedua dengan nilai ETag lama yang kamu tulis langsung di header. Statusnya kembali `200 OK`.
+A `304 Not Modified` arrives without a body, so the browser just uses the copy it already has. Nginx builds the ETag value from the modification time and the file size. Try changing the contents of `index.html`, then repeat the second curl with the old ETag value written directly in the header. The status goes back to `200 OK`.
 
-## Jebakan add_header yang hilang
+## The trap of the vanishing add_header
 
-Misalkan kamu menambahkan header keamanan di level server, di atas semua `location`:
+Say you add security headers at the server level, above all the `location` blocks:
 
 ```nginx title="/etc/nginx/conf.d/shop.conf"
 server {
@@ -146,19 +146,19 @@ X-Content-Type-Options: nosniff
 Cache-Control: public, max-age=31536000, immutable
 ```
 
-Header `nosniff` cuma muncul di `/assets/`. `add_header` diwariskan dari level luar hanya kalau level di dalamnya nggak punya `add_header` sama sekali. Location `/` dan `/build/` punya `add_header` sendiri, jadi semua header dari level server hilang di sana. `expires` bukan `add_header`, makanya `/assets/` aman.
+The `nosniff` header only shows up in `/assets/`. `add_header` is inherited from the outer level only if the inner level has no `add_header` at all. The `/` and `/build/` locations have their own `add_header`, so all the headers from the server level disappear there. `expires` is not an `add_header`, which is why `/assets/` is safe.
 
 <Aside type="caution">
-Perbaikannya: tulis ulang header dari level server di setiap location yang punya `add_header` sendiri. Supaya nggak lupa, simpan header-header itu di satu file lalu `include` di tiap tempat, seperti di bab [Header Keamanan](../../security/security-headers/).
+The fix: write the server-level headers again in every location that has its own `add_header`. So you don't forget, keep those headers in one file and `include` it in each place, as in the chapter [Security Headers](../../security/security-headers/).
 </Aside>
 
-<Aside type="tip" title="Kalau dikerjakan AI agent">
-Kalau agent menambahkan `add_header` di sebuah location, jalankan `curl -sI` ke satu URL di location itu dan bandingkan header-nya dengan URL di location lain. Cari juga location yang memakai `immutable` atau `max-age` panjang, lalu pastikan nama file di dalamnya memang mengandung hash.
+<Aside type="tip" title="If an AI agent does the work">
+If an agent adds an `add_header` in a location, run `curl -sI` against one URL in that location and compare its headers with a URL in another location. Also look for locations that use `immutable` or a long `max-age`, and make sure the file names in them really contain a hash.
 </Aside>
 
-## Ringkasan
+## Summary
 
-- `expires 30d` mengisi `Expires` sekaligus `Cache-Control: max-age`, cocok untuk aset yang jarang berubah.
-- File dengan hash di namanya boleh disimpan setahun dengan `immutable`. File bernama tetap jangan.
-- `no-cache` tetap menyimpan, tapi mewajibkan pengecekan ke server. ETag dari Nginx membuat pengecekan itu berakhir dengan `304` tanpa body.
-- Satu `add_header` di dalam location menghapus semua `add_header` warisan dari level server, jadi ulangi header pentingnya di sana.
+- `expires 30d` sets `Expires` and `Cache-Control: max-age` together, which suits assets that rarely change.
+- Files with a hash in their name may be kept for a year with `immutable`. Files with fixed names should not.
+- `no-cache` still stores the file, but requires a check with the server. The ETag from Nginx makes that check end in a `304` with no body.
+- A single `add_header` inside a location removes all the `add_header` values inherited from the server level, so repeat the important headers there.

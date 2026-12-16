@@ -1,17 +1,17 @@
 ---
 title: Learn Nginx
-description: Materi Nginx dalam bahasa Indonesia, dari server block pertama sampai reverse proxy, HTTPS, caching, dan checklist produksi.
+description: Learn Nginx from your first server block to reverse proxy, HTTPS, caching, and a production checklist.
 template: splash
 hero:
-  tagline: Belajar Nginx dalam bahasa Indonesia. Tiap konfigurasi diuji dengan nginx -t dan curl, lengkap dengan hasil yang bisa kamu cocokkan.
+  tagline: Learn Nginx step by step. Every config is tested with nginx -t and curl, and the real output is shown so you can compare.
   image:
     file: ../../assets/hero.svg
     alt: ""
   actions:
-    - text: Mulai belajar
+    - text: Start learning
       link: getting-started/introduction/
       icon: right-arrow
-    - text: Langsung ke Reverse Proxy
+    - text: Jump to Reverse proxy
       link: proxy/reverse-proxy/
       variant: minimal
 ---
@@ -19,32 +19,32 @@ hero:
 import { Icon } from '@astrojs/starlight/components';
 
 <div class="home-stats">
-	<div><strong>20</strong><span>bab pendek</span></div>
-	<div><strong>6</strong><span>bagian materi</span></div>
-	<div><strong>129</strong><span>blok kode untuk dicoba</span></div>
+	<div><strong>20</strong><span>short chapters</span></div>
+	<div><strong>6</strong><span>sections</span></div>
+	<div><strong>129</strong><span>code blocks to try</span></div>
 </div>
 
-## Isi materi
+## What is inside
 
 <div class="home-chapters">
 
 <section class="chap" data-section="getting-started" data-total="3">
 <img class="chap__art" src="sections/getting-started.svg" alt="" width="240" height="96" loading="lazy" />
 
-### Mulai
+### Getting started
 
-<p class="chap__desc">Peran Nginx di depan aplikasi, cara memasangnya di Ubuntu atau lewat Docker, dan cara membaca struktur konfigurasinya.</p>
-<p class="chap__meta">3 bab · sekitar 10 menit<em data-progress></em></p>
+<p class="chap__desc">What Nginx does in front of an app, how to install it on Ubuntu or with Docker, and how to read the config structure.</p>
+<p class="chap__meta">3 chapters · about 10 min<em data-progress></em></p>
 
-<button type="button" class="chap__open" data-chap-open>Lihat 3 bab</button>
+<button type="button" class="chap__open" data-chap-open>View 3 chapters</button>
 
-<dialog class="chap__dialog" aria-label="Daftar bab Mulai">
-<form method="dialog" class="chap__dialog-head"><strong>Mulai</strong><button type="submit" aria-label="Tutup">&times;</button></form>
+<dialog class="chap__dialog" aria-label="Getting started chapters">
+<form method="dialog" class="chap__dialog-head"><strong>Getting started</strong><button type="submit" aria-label="Close">&times;</button></form>
 
 <ol class="chap__list">
-<li><a href="getting-started/introduction/" title="Pekerjaan yang biasa diserahkan ke Nginx, cara kerjanya di balik layar, dan kapan sebuah aplikasi sebenarnya nggak butuh Nginx.">Pengenalan Nginx</a><small>3 mnt</small></li>
-<li><a href="getting-started/installation/" title="Memasang Nginx di Ubuntu atau Debian, lewat WSL di Windows, atau dengan Docker, lalu menyalakan situs pertama di port 8080.">Instalasi</a><small>3 mnt</small></li>
-<li><a href="getting-started/config-structure/" title="Directive, block, dan context di config Nginx, susunan folder /etc/nginx di Ubuntu, pewarisan nilai, serta cara aman menguji dan memuat ulang config.">Struktur Konfigurasi</a><small>3 mnt</small></li>
+<li><a href="getting-started/introduction/" title="The jobs people usually hand to Nginx, how it works behind the scenes, and when an app doesn't really need Nginx at all.">Introduction to Nginx</a><small>3 min</small></li>
+<li><a href="getting-started/installation/" title="Install Nginx on Ubuntu or Debian, through WSL on Windows, or with Docker, then start your first site on port 8080.">Installation</a><small>3 min</small></li>
+<li><a href="getting-started/config-structure/" title="Directives, blocks, and contexts in the Nginx config, the layout of /etc/nginx on Ubuntu, inheritance of values, and how to test and reload a config safely.">Config Structure</a><small>3 min</small></li>
 </ol>
 
 </dialog>
@@ -54,21 +54,21 @@ import { Icon } from '@astrojs/starlight/components';
 <section class="chap" data-section="basics" data-total="4">
 <img class="chap__art" src="sections/basics.svg" alt="" width="240" height="96" loading="lazy" />
 
-### Dasar
+### Basics
 
-<p class="chap__desc">Server block, location, menyajikan file statis, redirect, dan rewrite.</p>
-<p class="chap__meta">4 bab · sekitar 10 menit<em data-progress></em></p>
+<p class="chap__desc">Server blocks, locations, serving static files, redirects, and rewrites.</p>
+<p class="chap__meta">4 chapters · about 10 min<em data-progress></em></p>
 
-<button type="button" class="chap__open" data-chap-open>Lihat 4 bab</button>
+<button type="button" class="chap__open" data-chap-open>View 4 chapters</button>
 
-<dialog class="chap__dialog" aria-label="Daftar bab Dasar">
-<form method="dialog" class="chap__dialog-head"><strong>Dasar</strong><button type="submit" aria-label="Tutup">&times;</button></form>
+<dialog class="chap__dialog" aria-label="Basics chapters">
+<form method="dialog" class="chap__dialog-head"><strong>Basics</strong><button type="submit" aria-label="Close">&times;</button></form>
 
 <ol class="chap__list">
-<li><a href="basics/server-block/" title="Menjalankan beberapa situs di satu port dengan listen dan server_name, memahami server default, dan menolak host yang nggak dikenal.">Server Block</a><small>3 mnt</small></li>
-<li><a href="basics/location/" title="Cara Nginx memilih block location untuk sebuah URL, dari exact match, prefix terpanjang, ^~, sampai regex yang dicek urut sesuai file.">Location</a><small>3 mnt</small></li>
-<li><a href="basics/static-files/" title="root dan alias, index dan try_files, fallback untuk single-page app, Content-Type dari mime.types, autoindex, serta menutup akses ke file tersembunyi.">Menyajikan File Statis</a><small>3 mnt</small></li>
-<li><a href="basics/redirect-rewrite/" title="Memindahkan URL dengan return 301 dan 302, mengarahkan www ke domain utama, serta memakai rewrite dengan flag last, break, redirect, dan permanent.">Redirect dan Rewrite</a><small>3 mnt</small></li>
+<li><a href="basics/server-block/" title="Run several sites on one port with listen and server_name, understand the default server, and reject hosts you don't recognize.">Server Blocks</a><small>3 min</small></li>
+<li><a href="basics/location/" title="How Nginx picks a location block for a URL: exact match, the longest prefix, ^~, and regexes checked in file order.">Location</a><small>3 min</small></li>
+<li><a href="basics/static-files/" title="root and alias, index and try_files, a fallback for single-page apps, Content-Type from mime.types, autoindex, and blocking hidden files.">Serving Static Files</a><small>3 min</small></li>
+<li><a href="basics/redirect-rewrite/" title="Move URLs with return 301 and 302, send www to the main domain, and use rewrite with the last, break, redirect, and permanent flags.">Redirect and Rewrite</a><small>3 min</small></li>
 </ol>
 
 </dialog>
@@ -78,20 +78,20 @@ import { Icon } from '@astrojs/starlight/components';
 <section class="chap" data-section="proxy" data-total="3">
 <img class="chap__art" src="sections/proxy.svg" alt="" width="240" height="96" loading="lazy" />
 
-### Reverse Proxy
+### Reverse proxy
 
-<p class="chap__desc">Meneruskan request ke aplikasi, membagi beban ke beberapa backend, serta menangani WebSocket dan streaming.</p>
-<p class="chap__meta">3 bab · sekitar 10 menit<em data-progress></em></p>
+<p class="chap__desc">Passing requests to an app, spreading load across backends, and handling WebSocket and streaming.</p>
+<p class="chap__meta">3 chapters · about 10 min<em data-progress></em></p>
 
-<button type="button" class="chap__open" data-chap-open>Lihat 3 bab</button>
+<button type="button" class="chap__open" data-chap-open>View 3 chapters</button>
 
-<dialog class="chap__dialog" aria-label="Daftar bab Reverse Proxy">
-<form method="dialog" class="chap__dialog-head"><strong>Reverse Proxy</strong><button type="submit" aria-label="Tutup">&times;</button></form>
+<dialog class="chap__dialog" aria-label="Reverse proxy chapters">
+<form method="dialog" class="chap__dialog-head"><strong>Reverse proxy</strong><button type="submit" aria-label="Close">&times;</button></form>
 
 <ol class="chap__list">
-<li><a href="proxy/reverse-proxy/" title="Meneruskan request ke aplikasi dengan proxy_pass, mengirim info klien lewat proxy_set_header, efek garis miring di proxy_pass, dan arti 502 Bad Gateway.">Reverse Proxy</a><small>3 mnt</small></li>
-<li><a href="proxy/load-balancing/" title="Membagi request ke beberapa backend dengan upstream, mengatur porsinya dengan weight, least_conn, dan ip_hash, serta menangani backend yang mati.">Load Balancing</a><small>3 mnt</small></li>
-<li><a href="proxy/websocket-streaming/" title="Meneruskan WebSocket lewat Nginx, mengalirkan SSE atau output LLM tanpa tertahan buffer, mengatur proxy_read_timeout, dan menaikkan batas ukuran upload.">WebSocket, Streaming, dan Timeout</a><small>3 mnt</small></li>
+<li><a href="proxy/reverse-proxy/" title="Pass requests to an app with proxy_pass, send client info with proxy_set_header, see the effect of the slash in proxy_pass, and learn what 502 Bad Gateway means.">Reverse proxy</a><small>3 min</small></li>
+<li><a href="proxy/load-balancing/" title="Spread requests across several backends with upstream, set their share with weight, least_conn, and ip_hash, and handle a backend that is down.">Load Balancing</a><small>3 min</small></li>
+<li><a href="proxy/websocket-streaming/" title="Pass WebSocket through Nginx, stream SSE or LLM output without buffering, set proxy_read_timeout, and raise the upload size limit.">WebSocket, Streaming, and Timeouts</a><small>3 min</small></li>
 </ol>
 
 </dialog>
@@ -101,21 +101,21 @@ import { Icon } from '@astrojs/starlight/components';
 <section class="chap" data-section="performance" data-total="4">
 <img class="chap__art" src="sections/performance.svg" alt="" width="240" height="96" loading="lazy" />
 
-### Performa
+### Performance
 
-<p class="chap__desc">Kompresi, header cache buat browser, dan cache di sisi Nginx.</p>
-<p class="chap__meta">4 bab · sekitar 13 menit<em data-progress></em></p>
+<p class="chap__desc">Compression, cache headers for the browser, and caching on the Nginx side.</p>
+<p class="chap__meta">4 chapters · about 13 min<em data-progress></em></p>
 
-<button type="button" class="chap__open" data-chap-open>Lihat 4 bab</button>
+<button type="button" class="chap__open" data-chap-open>View 4 chapters</button>
 
-<dialog class="chap__dialog" aria-label="Daftar bab Performa">
-<form method="dialog" class="chap__dialog-head"><strong>Performa</strong><button type="submit" aria-label="Tutup">&times;</button></form>
+<dialog class="chap__dialog" aria-label="Performance chapters">
+<form method="dialog" class="chap__dialog-head"><strong>Performance</strong><button type="submit" aria-label="Close">&times;</button></form>
 
 <ol class="chap__list">
-<li><a href="performance/compression/" title="Memadatkan HTML, CSS, JavaScript, dan JSON dengan gzip sebelum dikirim, lalu membuktikan hasilnya dengan curl.">Kompresi</a><small>3 mnt</small></li>
-<li><a href="performance/browser-cache/" title="Mengatur expires dan Cache-Control untuk aset statis dan HTML, memanfaatkan ETag untuk respons 304, dan menghindari jebakan add_header.">Cache di Browser</a><small>3 mnt</small></li>
-<li><a href="performance/proxy-cache/" title="Menyimpan respons backend di Nginx dengan proxy_cache, membaca X-Cache-Status, dan menjaga halaman pribadi supaya nggak ikut tersimpan.">Proxy Cache</a><small>3 mnt</small></li>
-<li><a href="performance/rate-limiting/" title="Melindungi server dari lonjakan permintaan dengan limit_req, memilih kunci yang tepat, mengatur burst, dan mengembalikan status 429 yang jelas kepada klien yang melewati batas.">Membatasi Laju Permintaan</a><small>3 mnt</small></li>
+<li><a href="performance/compression/" title="Shrink HTML, CSS, JavaScript, and JSON with gzip before sending them, then prove the result with curl.">Compression</a><small>3 min</small></li>
+<li><a href="performance/browser-cache/" title="Set expires and Cache-Control for static assets and HTML, use ETag for 304 responses, and avoid the add_header trap.">Browser Cache</a><small>3 min</small></li>
+<li><a href="performance/proxy-cache/" title="Store backend responses in Nginx with proxy_cache, read X-Cache-Status, and keep private pages from being stored.">Proxy Cache</a><small>3 min</small></li>
+<li><a href="performance/rate-limiting/" title="Protect the server from request spikes with limit_req, pick the right key, set the burst, and return a clear 429 status to clients that go over the limit.">Rate Limiting</a><small>3 min</small></li>
 </ol>
 
 </dialog>
@@ -125,20 +125,20 @@ import { Icon } from '@astrojs/starlight/components';
 <section class="chap" data-section="security" data-total="3">
 <img class="chap__art" src="sections/security.svg" alt="" width="240" height="96" loading="lazy" />
 
-### Keamanan
+### Security
 
-<p class="chap__desc">HTTPS, pembatasan akses dan rate limit, serta header keamanan.</p>
-<p class="chap__meta">3 bab · sekitar 10 menit<em data-progress></em></p>
+<p class="chap__desc">HTTPS, access restriction and rate limiting, and security headers.</p>
+<p class="chap__meta">3 chapters · about 10 min<em data-progress></em></p>
 
-<button type="button" class="chap__open" data-chap-open>Lihat 3 bab</button>
+<button type="button" class="chap__open" data-chap-open>View 3 chapters</button>
 
-<dialog class="chap__dialog" aria-label="Daftar bab Keamanan">
-<form method="dialog" class="chap__dialog-head"><strong>Keamanan</strong><button type="submit" aria-label="Tutup">&times;</button></form>
+<dialog class="chap__dialog" aria-label="Security chapters">
+<form method="dialog" class="chap__dialog-head"><strong>Security</strong><button type="submit" aria-label="Close">&times;</button></form>
 
 <ol class="chap__list">
-<li><a href="security/https/" title="Memasang TLS di Nginx dengan sertifikat latihan, mengalihkan HTTP ke HTTPS, menyalakan HTTP/2, dan memakai Let's Encrypt untuk domain sungguhan.">HTTPS</a><small>3 mnt</small></li>
-<li><a href="security/access-restriction/" title="Membatasi akses berdasarkan alamat IP, memasang password dengan basic auth, dan meredam request berlebihan dengan limit_req dan limit_conn.">Membatasi Akses</a><small>3 mnt</small></li>
-<li><a href="security/security-headers/" title="Menyembunyikan versi Nginx, memasang header keamanan dengan parameter always, menyimpannya di snippet, dan memakai HSTS dengan hati-hati.">Header Keamanan</a><small>3 mnt</small></li>
+<li><a href="security/https/" title="Set up TLS in Nginx with a practice certificate, redirect HTTP to HTTPS, turn on HTTP/2, and use Let's Encrypt for a real domain.">HTTPS</a><small>3 min</small></li>
+<li><a href="security/access-restriction/" title="Limit access by IP address, add a password with basic auth, and hold back excessive requests with limit_req and limit_conn.">Access Restriction</a><small>3 min</small></li>
+<li><a href="security/security-headers/" title="Hide the Nginx version, add security headers with the always parameter, keep them in a snippet, and use HSTS with care.">Security Headers</a><small>3 min</small></li>
 </ol>
 
 </dialog>
@@ -148,20 +148,20 @@ import { Icon } from '@astrojs/starlight/components';
 <section class="chap" data-section="operations" data-total="3">
 <img class="chap__art" src="sections/operations.svg" alt="" width="240" height="96" loading="lazy" />
 
-### Operasional
+### Operations
 
-<p class="chap__desc">Membaca log saat ada masalah, dan daftar periksa sebelum konfigurasi naik ke produksi.</p>
-<p class="chap__meta">3 bab · sekitar 8 menit<em data-progress></em></p>
+<p class="chap__desc">Reading logs when something goes wrong, and a checklist before a config goes to production.</p>
+<p class="chap__meta">3 chapters · about 8 min<em data-progress></em></p>
 
-<button type="button" class="chap__open" data-chap-open>Lihat 3 bab</button>
+<button type="button" class="chap__open" data-chap-open>View 3 chapters</button>
 
-<dialog class="chap__dialog" aria-label="Daftar bab Operasional">
-<form method="dialog" class="chap__dialog-head"><strong>Operasional</strong><button type="submit" aria-label="Tutup">&times;</button></form>
+<dialog class="chap__dialog" aria-label="Operations chapters">
+<form method="dialog" class="chap__dialog-head"><strong>Operations</strong><button type="submit" aria-label="Close">&times;</button></form>
 
 <ol class="chap__list">
-<li><a href="operations/log-debug/" title="Membaca access log dan error log Nginx, menghitung status dengan awk, membuat format log sendiri termasuk JSON, dan melacak penyebab 403, 404, 502, dan 504.">Log dan Debugging</a><small>3 mnt</small></li>
-<li><a href="operations/production-checklist/" title="Daftar periksa sebelum konfigurasi Nginx melayani pengunjung sungguhan, masing-masing dengan potongan konfigurasi atau perintah untuk mengeceknya.">Checklist Produksi</a><small>4 mnt</small></li>
-<li><a href="operations/troubleshoot-502/" title="Membedakan 502 dan 504 di belakang Nginx, memeriksa log galat untuk menemukan penyebab sebenarnya, dan memperbaiki penyebab umum seperti aplikasi mati, port salah, dan batas waktu terlalu pendek.">Menelusuri Error 502 dan 504</a><small>3 mnt</small></li>
+<li><a href="operations/log-debug/" title="Read the Nginx access log and error log, count statuses with awk, write your own log format including JSON, and trace the causes of 403, 404, 502, and 504.">Logs and Debugging</a><small>3 min</small></li>
+<li><a href="operations/production-checklist/" title="A checklist to go through before an Nginx config serves real visitors, each item with a config snippet or a command to check it.">Production Checklist</a><small>4 min</small></li>
+<li><a href="operations/troubleshoot-502/" title="Tell 502 and 504 apart behind Nginx, read the error log to find the real cause, and fix common causes like a dead app, a wrong port, and a timeout that is too short.">Tracing 502 and 504 Errors</a><small>3 min</small></li>
 </ol>
 
 </dialog>
@@ -174,11 +174,11 @@ import { Icon } from '@astrojs/starlight/components';
 
 <div class="home-sample__text">
 
-## Seperti ini isi babnya
+## What a chapter looks like
 
-Tiap bab berisi contoh yang bisa dijalankan, lengkap dengan output.
+Every chapter has examples you can run, with their output.
 
-<a class="sample-link" href="basics/server-block/">Dari bab Server Block</a>
+<a class="sample-link" href="basics/server-block/">From the chapter Server Blocks</a>
 
 </div>
 
@@ -186,51 +186,51 @@ Tiap bab berisi contoh yang bisa dijalankan, lengkap dengan output.
 
 </div>
 
-## Cocok untuk siapa
+## Who this is for
 
 <div class="fit">
-<div><Icon name="open-book" /><strong>Cocok untuk</strong><ul><li>Developer yang men-deploy aplikasi sendiri</li><li>Yang menyalin konfigurasi tanpa paham isinya</li><li>Yang ingin situs lebih aman dan cepat</li></ul></div>
-<div><Icon name="setting" /><strong>Perlu disiapkan</strong><ul><li>Terminal Linux dasar</li><li>Dasar HTTP, domain, dan port</li><li>Komputer sendiri, tanpa server sungguhan</li></ul></div>
-<div><Icon name="approve-check" /><strong>Setelah selesai</strong><ul><li>Server block dan location yang rapi</li><li>Reverse proxy dan load balancing</li><li>HTTPS, kompresi, dan cache</li></ul></div>
+<div><Icon name="open-book" /><strong>Good for</strong><ul><li>Developers who deploy their own apps</li><li>Anyone who copies configs without understanding them</li><li>Anyone who wants a safer and faster site</li></ul></div>
+<div><Icon name="setting" /><strong>What you need</strong><ul><li>Basic Linux terminal skills</li><li>The basics of HTTP, domains, and ports</li><li>Your own computer, no real server needed</li></ul></div>
+<div><Icon name="approve-check" /><strong>When you finish</strong><ul><li>Tidy server blocks and locations</li><li>Reverse proxy and load balancing</li><li>HTTPS, compression, and caching</li></ul></div>
 </div>
 
-## Jalur belajar
+## Learning path
 
 <ol class="path">
-<li><strong>Mulai</strong><span><a href="getting-started/installation/">Instalasi</a><a href="getting-started/config-structure/">Struktur Konfigurasi</a></span></li>
-<li><strong>Dasar</strong><span><a href="basics/server-block/">Server Block</a><a href="basics/location/">Location</a></span></li>
-<li><strong>Reverse Proxy</strong><span><a href="proxy/reverse-proxy/">Reverse Proxy</a><a href="proxy/load-balancing/">Load Balancing</a></span></li>
-<li><strong>Performa</strong><span><a href="performance/compression/">Kompresi</a><a href="performance/browser-cache/">Cache Browser</a><a href="performance/rate-limiting/">Membatasi Laju Permintaan</a></span></li>
-<li><strong>Keamanan</strong><span><a href="security/https/">HTTPS</a><a href="security/security-headers/">Header Keamanan</a><a href="operations/production-checklist/">Checklist Produksi</a></span></li>
+<li><strong>Getting started</strong><span><a href="getting-started/installation/">Installation</a><a href="getting-started/config-structure/">Config Structure</a></span></li>
+<li><strong>Basics</strong><span><a href="basics/server-block/">Server Blocks</a><a href="basics/location/">Location</a></span></li>
+<li><strong>Reverse proxy</strong><span><a href="proxy/reverse-proxy/">Reverse proxy</a><a href="proxy/load-balancing/">Load Balancing</a></span></li>
+<li><strong>Performance</strong><span><a href="performance/compression/">Compression</a><a href="performance/browser-cache/">Browser Cache</a><a href="performance/rate-limiting/">Rate Limiting</a></span></li>
+<li><strong>Security</strong><span><a href="security/https/">HTTPS</a><a href="security/security-headers/">Security Headers</a><a href="operations/production-checklist/">Production Checklist</a></span></li>
 </ol>
 
-## Cara belajar di sini
+## How learning works here
 
 <div class="how">
-<div><Icon name="document" /><strong>Bab pendek</strong><span>Rata-rata 3 menit per bab</span></div>
-<div><Icon name="laptop" /><strong>Bisa dicoba</strong><span>Contoh jalan di komputermu</span></div>
-<div><Icon name="approve-check" /><strong>Output dicek</strong><span>Cocokkan hasil baris demi baris</span></div>
-<div><Icon name="star" /><strong>Progres tersimpan</strong><span>Centang bab di browsermu</span></div>
+<div><Icon name="document" /><strong>Short chapters</strong><span>About 3 minutes each</span></div>
+<div><Icon name="laptop" /><strong>Runnable</strong><span>Examples run on your computer</span></div>
+<div><Icon name="approve-check" /><strong>Output checked</strong><span>Compare results line by line</span></div>
+<div><Icon name="star" /><strong>Progress saved</strong><span>Finished chapters get a tick in your browser</span></div>
 </div>
 
-## Pertanyaan umum
+## FAQ
 
 <div class="faq">
 <details>
-<summary>Harus punya server sendiri?</summary>
-<p>Belum perlu. Contohnya jalan di komputermu dan diperiksa dengan nginx -t.</p>
+<summary>Do I need my own server?</summary>
+<p>Not yet. The examples run on your computer and are checked with nginx -t.</p>
 </details>
 <details>
-<summary>Nginx beda dengan Apache?</summary>
-<p>Keduanya web server. Nginx ringan untuk banyak koneksi dan sering jadi reverse proxy.</p>
+<summary>How is Nginx different from Apache?</summary>
+<p>Both are web servers. Nginx is light on many connections and is often used as a reverse proxy.</p>
 </details>
 <details>
-<summary>Bisa dipakai di produksi?</summary>
-<p>Bagian Operasional menutup dengan checklist produksi.</p>
+<summary>Can I use it in production?</summary>
+<p>The Operations section ends with a production checklist.</p>
 </details>
 </div>
 
 <div class="cta">
-<div><strong>Mulai dari bab 1</strong><span>Pengenalan Nginx</span></div>
-<a href="getting-started/introduction/">Buka bab</a>
+<div><strong>Start with chapter 1</strong><span>Introduction to Nginx</span></div>
+<a href="getting-started/introduction/">Open chapter</a>
 </div>

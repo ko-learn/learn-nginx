@@ -1,17 +1,17 @@
 ---
-title: Kompresi
-description: Memadatkan HTML, CSS, JavaScript, dan JSON dengan gzip sebelum dikirim, lalu membuktikan hasilnya dengan curl.
+title: "Compression"
+description: "Shrink HTML, CSS, JavaScript, and JSON with gzip before sending them, then prove the result with curl."
 sidebar:
   order: 1
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Halaman katalog toko kopi kamu berisi ratusan baris HTML, ditambah CSS dan JavaScript yang ikut diunduh setiap kali halaman dibuka. Semuanya teks yang penuh pengulangan, jadi Nginx bisa memadatkannya dulu, dan browser akan membukanya lagi tanpa kamu sadari.
+Your coffee shop catalog page holds hundreds of lines of HTML, plus CSS and JavaScript that are downloaded every time the page opens. It is all repetitive text, so Nginx can compress it first, and the browser unpacks it again without you noticing.
 
-## gzip bawaan Ubuntu
+## The gzip that comes with Ubuntu
 
-`/etc/nginx/nginx.conf` dari paket Ubuntu sudah berisi `gzip on;`. Pengaturan gzip lainnya ada tepat di bawahnya, tapi masih diberi tanda `#`. Hasilnya, gzip memang aktif, tapi cuma untuk tipe default-nya, `text/html`. Siapkan situs dengan tiga file yang cukup besar:
+The `/etc/nginx/nginx.conf` from the Ubuntu package already holds `gzip on;`. The other gzip settings sit right below it, but are still marked with `#`. The result is that gzip is on, but only for its default type, `text/html`. Set up a site with three fairly large files:
 
 ```nginx title="/etc/nginx/conf.d/shop.conf"
 server {
@@ -40,7 +40,7 @@ nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
 nginx: configuration file /etc/nginx/nginx.conf test is successful
 ```
 
-Browser selalu mengirim header `Accept-Encoding` berisi format kompresi yang dia pahami. curl baru mengirimnya kalau diminta, jadi tambahkan sendiri lewat `-H`:
+A browser always sends an `Accept-Encoding` header with the compression formats it understands. curl only sends it when asked, so add it yourself with `-H`:
 
 ```bash
 curl -I -H 'Accept-Encoding: gzip' http://localhost:8080/
@@ -73,9 +73,9 @@ ETag: "6b20d251-1bb4"
 Accept-Ranges: bytes
 ```
 
-Respons HTML membawa `Content-Encoding: gzip` dan kehilangan `Content-Length`, karena Nginx memadatkannya sambil mengirim dan belum tahu ukuran akhirnya. ETag-nya juga berubah jadi versi weak (`W/`). Sementara itu, `style.css` dikirim utuh, 7092 byte.
+The HTML response carries `Content-Encoding: gzip` and loses `Content-Length`, because Nginx compresses it while sending and doesn't know the final size yet. The ETag also turns into a weak version (`W/`). Meanwhile `style.css` is sent whole, at 7092 bytes.
 
-## Menambah tipe lewat gzip_types
+## Adding types with gzip_types
 
 ```nginx title="/etc/nginx/conf.d/shop.conf"
 server {
@@ -90,7 +90,7 @@ server {
 }
 ```
 
-`text/html` nggak perlu ditulis karena selalu ikut. Kalau tetap ditulis, `nginx -t` akan memberi warning `duplicate MIME type "text/html"`. JPEG, PNG, dan WebP sengaja dilewati karena formatnya sudah terkompresi, jadi gzip cuma membuang CPU di sana. SVG lain cerita, isinya teks XML.
+`text/html` doesn't need to be written because it is always included. If you write it anyway, `nginx -t` gives the warning `duplicate MIME type "text/html"`. JPEG, PNG, and WebP are skipped on purpose because their formats are already compressed, so gzip would only waste CPU there. SVG is a different story, since its content is XML text.
 
 ```bash
 sudo nginx -t && sudo nginx -s reload
@@ -107,15 +107,15 @@ nginx: configuration file /etc/nginx/nginx.conf test is successful
 /assets/app.js 427
 ```
 
-Ketiganya tinggal beberapa ratus byte. Angka ini dramatis karena file contohnya dibuat dari baris yang hampir sama. File sungguhan biasanya menyusut lebih dari separuh, dan itu tetap penghematan besar untuk pengunjung yang memakai data seluler.
+All three are down to a few hundred bytes. The numbers look dramatic because the sample files were made from almost identical lines. Real files usually shrink by more than half, and that is still a big saving for visitors on mobile data.
 
-## Setelan pendamping
+## Companion settings
 
-Tiga baris lain di konfigurasi tadi mengatur kapan dan seberapa keras Nginx memadatkan:
+Three other lines in the config above set when and how hard Nginx compresses:
 
-- `gzip_min_length 256` melewati respons yang lebih kecil dari 256 byte. Default-nya 20 byte, padahal file sekecil itu hampir nggak berkurang setelah ditambah header gzip.
-- `gzip_comp_level 5` memilih level antara 1 (default) dan 9. Level tinggi makan CPU lebih banyak, sementara hasilnya cuma sedikit lebih kecil.
-- `gzip_vary on` menambah header `Vary: Accept-Encoding`, tanda bagi cache di tengah jalan, misalnya CDN, untuk menyimpan versi terkompresi dan versi biasa secara terpisah.
+- `gzip_min_length 256` skips responses smaller than 256 bytes. The default is 20 bytes, but a file that small hardly shrinks once the gzip header is added.
+- `gzip_comp_level 5` picks a level between 1 (the default) and 9. Higher levels use more CPU while the result is only a bit smaller.
+- `gzip_vary on` adds the header `Vary: Accept-Encoding`, a sign for caches along the way, such as a CDN, to store the compressed and the plain version separately.
 
 ```bash
 printf '{"id":7,"name":"Toraja Coffee","stock":12}' | sudo tee /var/www/shop/assets/small.json > /dev/null
@@ -133,9 +133,9 @@ Vary: Accept-Encoding
 Content-Encoding: gzip
 ```
 
-## File .gz siap saji dengan gzip_static
+## Ready-made .gz files with gzip_static
 
-Memadatkan sambil mengirim berarti kerja ulang di setiap request. Untuk aset yang cuma berubah saat deploy, kompres sekali saat build, lalu biarkan Nginx mengirim file `.gz`-nya langsung:
+Compressing while sending means doing the work again on every request. For assets that only change on deploy, compress once at build time, then let Nginx send the `.gz` file directly:
 
 ```nginx title="/etc/nginx/conf.d/shop.conf"
 server {
@@ -176,13 +176,13 @@ Content-Encoding: gzip
 Accept-Ranges: bytes
 ```
 
-`Content-Length: 434` sama persis dengan ukuran `app.js.gz` di disk. Opsi `-k` membuat gzip menyimpan file aslinya, jadi klien yang nggak mendukung gzip tetap menerima `app.js` biasa.
+`Content-Length: 434` is exactly the size of `app.js.gz` on disk. The `-k` option makes gzip keep the original file, so clients that don't support gzip still get the plain `app.js`.
 
 <Aside type="caution">
-Nginx nggak membandingkan `app.js.gz` dengan `app.js`. Kalau `app.js` diubah tapi file `.gz`-nya lupa dibuat ulang, pengunjung tetap menerima versi lama. Jadikan `gzip -k` bagian dari langkah build.
+Nginx doesn't compare `app.js.gz` with `app.js`. If `app.js` is changed but the `.gz` file isn't rebuilt, visitors still get the old version. Make `gzip -k` part of the build step.
 </Aside>
 
-Brotli (`br`) biasanya menghasilkan file lebih kecil daripada gzip, tapi Nginx butuh modul tambahan untuk itu. Tanpa modul itu, request yang cuma menerima `br` dilayani tanpa kompresi:
+Brotli (`br`) usually makes smaller files than gzip, but Nginx needs an extra module for it. Without that module, a request that only accepts `br` is served without compression:
 
 ```bash
 curl -sI -H 'Accept-Encoding: br' http://localhost:8080/assets/style.css | grep -E 'Content-(Length|Encoding)'
@@ -192,10 +192,10 @@ curl -sI -H 'Accept-Encoding: br' http://localhost:8080/assets/style.css | grep 
 Content-Length: 7092
 ```
 
-## Ringkasan
+## Summary
 
-- Paket Ubuntu menyalakan `gzip on`, tapi tanpa `gzip_types` yang dipadatkan cuma `text/html`.
-- Daftarkan CSS, JavaScript, JSON, dan SVG di `gzip_types`. Gambar yang sudah terkompresi cukup dilewati.
-- `gzip_min_length`, `gzip_comp_level`, dan `gzip_vary` mengatur respons mana yang dipadatkan, seberapa keras, dan cara cache menyimpannya.
-- Cek hasilnya dengan `curl -I -H 'Accept-Encoding: gzip'` (cari `Content-Encoding`) dan ukur dengan `wc -c`.
-- `gzip_static` mengirim file `.gz` buatan proses build, sementara brotli perlu modul tambahan.
+- The Ubuntu package turns on `gzip on`, but without `gzip_types` only `text/html` is compressed.
+- List CSS, JavaScript, JSON, and SVG in `gzip_types`. Images that are already compressed can simply be skipped.
+- `gzip_min_length`, `gzip_comp_level`, and `gzip_vary` control which responses are compressed, how hard, and how caches store them.
+- Check the result with `curl -I -H 'Accept-Encoding: gzip'` (look for `Content-Encoding`) and measure with `wc -c`.
+- `gzip_static` sends `.gz` files made by the build process, while brotli needs an extra module.

@@ -1,25 +1,25 @@
 ---
-title: Load Balancing
-description: Membagi request ke beberapa backend dengan upstream, mengatur porsinya dengan weight, least_conn, dan ip_hash, serta menangani backend yang mati.
+title: "Load Balancing"
+description: "Spread requests across several backends with upstream, set their share with weight, least_conn, and ip_hash, and handle a backend that is down."
 sidebar:
   order: 2
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Menjelang harbolnas, satu proses aplikasi toko mulai kewalahan. Kamu menyalakan salinan kedua di port lain, dan sekarang Nginx perlu membagi request ke keduanya. Pembagian itu diatur lewat block `upstream`.
+Just before a big sale, a single process of the shop app starts to struggle. You start a second copy on another port, and now Nginx needs to split requests between the two. That split is set up with an `upstream` block.
 
 
 
-Gambar berikut memperlihatkan load balancer yang membagi request ke dua server.
+The picture below shows a load balancer splitting requests between two servers.
 
 ![Load balancer](../../../assets/diagrams/load-balancing.svg)
 
-Gambar: [HFWMan](https://commons.wikimedia.org/wiki/File:Load_Balancing_Cluster_(NAT).svg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+Image: [HFWMan](https://commons.wikimedia.org/wiki/File:Load_Balancing_Cluster_(NAT).svg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
-## Dua backend dan upstream
+## Two backends and an upstream
 
-Biar contohnya ringkas, dua "aplikasi" di sini diperankan oleh server block Nginx sendiri. Masing-masing cuma menyebut namanya:
+To keep the example short, the two "apps" here are played by Nginx server blocks themselves. Each one only says its own name:
 
 ```nginx title="/etc/nginx/conf.d/backend.conf"
 server {
@@ -35,7 +35,7 @@ server {
 }
 ```
 
-`upstream` memberi nama pada sekelompok server, dan nama itu dipakai di `proxy_pass` dari bab [Reverse Proxy](../reverse-proxy/) seolah-olah satu alamat:
+`upstream` gives a name to a group of servers, and that name is used in `proxy_pass` from the chapter [Reverse Proxy](../reverse-proxy/) as if it were a single address:
 
 ```nginx title="/etc/nginx/conf.d/shop.conf"
 upstream shop_app {
@@ -67,15 +67,15 @@ answered by app-1
 answered by app-2
 ```
 
-Tanpa pengaturan apa pun, Nginx memakai round robin: request dibagi bergiliran.
+With no settings at all, Nginx uses round robin: requests are shared out in turn.
 
 <Aside type="note">
-Output di bab ini diambil dari Nginx dengan satu worker. Dengan `worker_processes auto;` bawaan Ubuntu, tiap worker menyimpan giliran round robin dan catatan backend gagalnya sendiri, dan tiap koneksi curl bisa diterima worker yang berbeda. Urutan di mesinmu bisa berbeda, dan jumlah kegagalan di error log bisa lebih dari satu. Tambahkan `zone shop_app 64k;` di dalam `upstream` kalau semua worker harus berbagi hitungan yang sama.
+The output in this chapter comes from Nginx with a single worker. With the default Ubuntu `worker_processes auto;`, each worker keeps its own round robin turn and its own record of failed backends, and each curl connection can be accepted by a different worker. The order on your machine may differ, and the number of failures in the error log can be more than one. Add `zone shop_app 64k;` inside `upstream` if all workers should share the same counts.
 </Aside>
 
-## weight, least_conn, dan ip_hash
+## weight, least_conn, and ip_hash
 
-Kalau server kedua lebih kecil, beri server pertama porsi lebih besar dengan `weight`:
+If the second server is smaller, give the first server a bigger share with `weight`:
 
 ```nginx title="/etc/nginx/conf.d/shop.conf"
 upstream shop_app {
@@ -111,9 +111,9 @@ answered by app-2
 answered by app-1
 ```
 
-Dari tiap empat request, tiga jatuh ke app-1. Nginx menyebar giliran itu, jadi app-2 nggak harus menunggu tiga request beruntun selesai dulu.
+Out of every four requests, three go to app-1. Nginx spreads out the turns, so app-2 doesn't have to wait for three requests in a row to finish first.
 
-Dua metode lain ditulis sebagai baris pertama di dalam `upstream`. `least_conn;` mengirim request ke server yang koneksi aktifnya paling sedikit, cocok kalau lama request-nya sangat bervariasi, misalnya ada laporan yang butuh puluhan detik. `ip_hash;` mengikat tiap alamat IP klien ke satu server, berguna kalau aplikasi menyimpan session di memori prosesnya sendiri:
+Two other methods are written as the first line inside `upstream`. `least_conn;` sends the request to the server with the fewest active connections, which suits cases where request times vary a lot, for example a report that takes tens of seconds. `ip_hash;` ties each client IP address to one server, which helps when the app keeps sessions in its own process memory:
 
 ```nginx title="/etc/nginx/conf.d/shop.conf"
 upstream shop_app {
@@ -146,11 +146,11 @@ answered by app-1
 answered by app-1
 ```
 
-Semua request dari mesin yang sama mendarat di server yang sama. Untuk IPv4, `ip_hash` cuma memakai tiga bagian pertama alamat, jadi klien `192.168.1.10` dan `192.168.1.20` juga selalu ke server yang sama.
+All requests from the same machine land on the same server. For IPv4, `ip_hash` only uses the first three parts of the address, so clients `192.168.1.10` and `192.168.1.20` also always go to the same server.
 
-## Saat satu backend mati
+## When one backend is down
 
-Sekarang tambahkan server ketiga di port 9003, yang sengaja nggak ada aplikasinya, dan sebuah upstream kedua yang memakai `backup`:
+Now add a third server on port 9003, which deliberately has no app, and a second upstream that uses `backup`:
 
 ```nginx title="/etc/nginx/conf.d/shop.conf"
 upstream shop_app {
@@ -196,7 +196,7 @@ answered by app-2
 1
 ```
 
-Keenam request tetap dijawab, padahal giliran ketiga jatuh ke 9003. Nginx gagal terhubung, mencatatnya di error log, lalu mengulang request itu ke server berikutnya, jadi pengunjung nggak melihat error sama sekali. Cek pasif ini diatur dua parameter. `max_fails` menentukan berapa kegagalan yang ditoleransi, dan `fail_timeout` lamanya server itu dilewati setelahnya. Nilai di atas sama dengan bawaannya. Karena 9003 sudah dianggap mati selama 10 detik, worker di contoh ini nggak mencobanya lagi, dan error log cuma mencatat satu kegagalan.
+All six requests are still answered, even though the third turn falls to 9003. Nginx fails to connect, records it in the error log, then repeats that request on the next server, so the visitor sees no error at all. This passive check is controlled by two parameters. `max_fails` sets how many failures are tolerated, and `fail_timeout` sets how long that server is skipped afterwards. The values above are the same as the defaults. Because 9003 is already considered dead for 10 seconds, the worker in this example doesn't try it again, and the error log records only one failure.
 
 ```bash
 for i in 1 2 3; do curl -s http://localhost:8080/emergency/; done
@@ -208,11 +208,11 @@ answered by app-2
 answered by app-2
 ```
 
-Server bertanda `backup` cuma dipakai kalau semua server utama di upstream itu sedang dianggap mati. Di sini server utamanya cuma 9003, jadi app-2 mengambil alih semua request.
+A server marked `backup` is only used when all the main servers in that upstream are considered dead. Here the only main server is 9003, so app-2 takes over all requests.
 
-## Ringkasan
+## Summary
 
-- `upstream` mengumpulkan beberapa backend di bawah satu nama untuk `proxy_pass`, dan bawaannya round robin.
-- `weight` mengatur porsi tiap server, `least_conn` memilih yang paling sedikit koneksinya, dan `ip_hash` mengikat klien ke satu server.
-- Backend yang gagal dihubungi dilewati selama `fail_timeout` setelah `max_fails` kegagalan, dan request-nya diulang ke server lain.
-- Server `backup` baru dipakai saat semua server utama dianggap mati.
+- `upstream` gathers several backends under one name for `proxy_pass`, and round robin is the default.
+- `weight` sets each server's share, `least_conn` picks the one with the fewest connections, and `ip_hash` ties a client to one server.
+- A backend that can't be reached is skipped for `fail_timeout` after `max_fails` failures, and its request is repeated on another server.
+- A `backup` server is only used when all the main servers are considered dead.

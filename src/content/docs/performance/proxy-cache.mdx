@@ -1,24 +1,24 @@
 ---
-title: Proxy Cache
-description: Menyimpan respons backend di Nginx dengan proxy_cache, membaca X-Cache-Status, dan menjaga halaman pribadi supaya nggak ikut tersimpan.
+title: "Proxy Cache"
+description: "Store backend responses in Nginx with proxy_cache, read X-Cache-Status, and keep private pages from being stored."
 sidebar:
   order: 3
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Halaman katalog toko dibangun ulang oleh aplikasi di setiap request, padahal isinya cuma berubah beberapa kali sehari. Dengan proxy cache, Nginx menyimpan respons pertama dari backend lalu menjawab request berikutnya sendiri, tanpa mengganggu aplikasi.
+The shop's catalog page is rebuilt by the app on every request, even though its content only changes a few times a day. With a proxy cache, Nginx keeps the first response from the backend and answers later requests itself, without bothering the app.
 
 
-Gambar berikut memperlihatkan dua keadaan: cache miss dan cache hit.
+The picture below shows the two states: a cache miss and a cache hit.
 
-![Cache miss dan cache hit](../../../assets/diagrams/proxy-cache.svg)
+![Cache miss and cache hit](../../../assets/diagrams/proxy-cache.svg)
 
-Gambar: [CharlyBorkly](https://commons.wikimedia.org/wiki/File:HTTP_Proxy_Caching.svg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+Image: [CharlyBorkly](https://commons.wikimedia.org/wiki/File:HTTP_Proxy_Caching.svg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
-## Menyiapkan zona cache
+## Setting up the cache zone
 
-Backend contoh ini menghitung berapa kali dia benar-benar dipanggil, jadi kelihatan kapan yang menjawab Nginx. Dia juga punya saklar: selama ada file `broken` di foldernya, semua jawabannya `503`.
+The backend in this example counts how many times it is really called, so you can see when Nginx did the answering. It also has a switch: as long as a file named `broken` is in its folder, every answer is a `503`.
 
 ```js title="backend-server.js"
 import http from 'node:http';
@@ -43,7 +43,7 @@ http.createServer((req, res) => {
 shop backend ready on port 9001
 ```
 
-`proxy_cache_path` harus berada di context `http`. File di `conf.d` sudah di-include dari dalam blok `http`, jadi baris itu boleh ditulis di luar `server`:
+`proxy_cache_path` must be in the `http` context. Files in `conf.d` are already included from inside the `http` block, so that line may be written outside `server`:
 
 ```nginx title="/etc/nginx/conf.d/shop.conf"
 proxy_cache_path /var/cache/nginx/shop levels=1:2 keys_zone=shop:10m max_size=100m inactive=60m;
@@ -61,7 +61,7 @@ server {
 }
 ```
 
-`keys_zone=shop:10m` menyiapkan memori 10 MB untuk daftar kunci (1 MB cukup untuk sekitar 8 ribu kunci), `max_size` membatasi isi cache di disk, dan `inactive=60m` membuang entri yang satu jam nggak diminta. `proxy_cache_valid 200 10m` menyimpan respons `200` selama 10 menit. Nginx cuma membuat folder terakhir dari path cache, jadi folder induknya dibuat dulu:
+`keys_zone=shop:10m` sets aside 10 MB of memory for the list of keys (1 MB is enough for about 8 thousand keys), `max_size` limits the cache contents on disk, and `inactive=60m` drops entries nobody asked for in an hour. `proxy_cache_valid 200 10m` keeps `200` responses for 10 minutes. Nginx only creates the last folder of the cache path, so create the parent folder first:
 
 ```bash
 sudo mkdir -p /var/cache/nginx
@@ -80,11 +80,11 @@ X-Cache-Status: HIT
 response 1 for /products
 ```
 
-Request pertama `MISS` dan diteruskan ke backend. Dua sisanya `HIT`, dan hitungan backend tetap di angka 1.
+The first request is a `MISS` and goes to the backend. The other two are `HIT`, and the backend count stays at 1.
 
-## Kunci cache
+## The cache key
 
-Setiap entri disimpan dengan kunci yang dibentuk dari alamat upstream dan URI lengkap, termasuk query string. `/products?color=black` jadi entri baru, terpisah dari `/products`:
+Every entry is stored with a key built from the upstream address and the full URI, query string included. `/products?color=black` becomes a new entry, separate from `/products`:
 
 ```bash
 curl -si 'http://localhost:8080/products?color=black' | grep -E 'X-Cache|response'
@@ -100,11 +100,11 @@ response 2 for /products?color=black
 KEY: http://127.0.0.1:9001/products
 ```
 
-Nama file itu hash MD5 dari kuncinya, dan `levels=1:2` memecahnya ke dua tingkat folder supaya satu folder nggak berisi jutaan file. Karena kuncinya memakai alamat upstream, dua domain yang di-proxy ke backend yang sama akan berbagi entri. Kalau itu masalah, tulis sendiri `proxy_cache_key $scheme$host$request_uri;`.
+That file name is the MD5 hash of the key, and `levels=1:2` splits it into two levels of folders so one folder doesn't hold millions of files. Because the key uses the upstream address, two domains proxied to the same backend share entries. If that is a problem, write `proxy_cache_key $scheme$host$request_uri;` yourself.
 
-## Respons yang nggak disimpan
+## Responses that aren't stored
 
-Respons yang membawa `Set-Cookie` nggak disimpan, karena cookie itu biasanya milik satu orang. Hal yang sama berlaku untuk header `Cache-Control: private`, `no-store`, atau `no-cache` dari backend.
+A response that carries `Set-Cookie` isn't stored, because that cookie usually belongs to one person. The same goes for a `Cache-Control: private`, `no-store`, or `no-cache` header from the backend.
 
 ```bash
 for i in 1 2; do curl -si http://localhost:8080/account | grep -E 'X-Cache|Set-Cookie|response'; done
@@ -119,9 +119,9 @@ X-Cache-Status: MISS
 response 4 for /account
 ```
 
-## Melewati cache untuk pengguna login
+## Bypassing the cache for logged-in users
 
-Bahaya sebenarnya ada di halaman yang isinya bergantung pada siapa yang login tapi responsnya tanpa `Set-Cookie`. Untuk itu ada dua directive: `proxy_cache_bypass` mengambil langsung dari backend, dan `proxy_no_cache` melarang hasilnya disimpan. Keduanya aktif kalau nilainya nggak kosong dan bukan `0`.
+The real danger is a page whose content depends on who is logged in, but whose response has no `Set-Cookie`. For that there are two directives: `proxy_cache_bypass` takes the answer straight from the backend, and `proxy_no_cache` forbids storing the result. Both are active when their value is not empty and not `0`.
 
 ```nginx title="/etc/nginx/conf.d/shop.conf"
 proxy_cache_path /var/cache/nginx/shop levels=1:2 keys_zone=shop:10m max_size=100m inactive=60m;
@@ -157,11 +157,11 @@ X-Cache-Status: HIT
 response 1 for /products
 ```
 
-Pengunjung dengan cookie `session` mendapat `BYPASS` dan jawaban segar dari backend. Pengunjung lain tetap menerima salinan lama, karena jawaban untuk si pemilik cookie nggak disimpan.
+A visitor with the `session` cookie gets `BYPASS` and a fresh answer from the backend. Other visitors still receive the old copy, because the answer for the cookie owner isn't stored.
 
-## Saat backend bermasalah
+## When the backend has trouble
 
-Konfigurasi terakhir juga memendekkan masa berlaku entri baru jadi 10 detik dan menambahkan `proxy_cache_use_stale`. Saat entri sudah kedaluwarsa tapi backend sedang error atau timeout, Nginx mengirim salinan lama itu daripada halaman error:
+The last config also shortens the lifetime of new entries to 10 seconds and adds `proxy_cache_use_stale`. When an entry has expired but the backend is returning errors or timing out, Nginx sends that old copy instead of an error page:
 
 ```bash
 curl -si http://localhost:8080/menu | grep -E 'X-Cache|response'
@@ -179,16 +179,16 @@ X-Cache-Status: STALE
 response 6 for /menu
 ```
 
-Statusnya `STALE`: backend sudah ditanya dan menjawab `503`, jadi pengunjung menerima versi terakhir yang masih ada di cache.
+The status is `STALE`: the backend was asked and answered `503`, so the visitor gets the last version still in the cache.
 
-<Aside type="tip" title="Kalau dikerjakan AI agent">
-Cari setiap `proxy_cache` di konfigurasi buatan agent dengan `grep -rn proxy_cache /etc/nginx/`, lalu cek location-nya. Halaman akun, keranjang, checkout, atau API yang membaca cookie login harus memakai `proxy_cache_bypass` dan `proxy_no_cache`, atau nggak memakai cache sama sekali. Uji dengan dua cookie berbeda dan pastikan isi responsnya nggak tertukar.
+<Aside type="tip" title="If an AI agent does the work">
+Find every `proxy_cache` in a config made by an agent with `grep -rn proxy_cache /etc/nginx/`, then check its location. Account pages, carts, checkout, or APIs that read a login cookie must use `proxy_cache_bypass` and `proxy_no_cache`, or not use the cache at all. Test with two different cookies and make sure the response contents don't get swapped.
 </Aside>
 
-## Ringkasan
+## Summary
 
-- `proxy_cache_path` (di context `http`) menentukan lokasi dan ukuran cache, `proxy_cache` memakainya, dan `proxy_cache_valid` mengatur masa simpannya.
-- `X-Cache-Status` berisi `$upstream_cache_status`, jadi `MISS`, `HIT`, `BYPASS`, dan `STALE` bisa dilihat langsung dengan curl.
-- Kunci default memakai alamat upstream dan URI lengkap, sehingga query string yang berbeda jadi entri yang berbeda.
-- Respons dengan `Set-Cookie` atau `Cache-Control: private` nggak disimpan. Untuk pengguna login, pasang `proxy_cache_bypass` bersama `proxy_no_cache`.
-- `proxy_cache_use_stale` tetap melayani salinan lama saat backend error.
+- `proxy_cache_path` (in the `http` context) sets the location and size of the cache, `proxy_cache` uses it, and `proxy_cache_valid` sets how long entries are kept.
+- `X-Cache-Status` holds `$upstream_cache_status`, so `MISS`, `HIT`, `BYPASS`, and `STALE` can be seen directly with curl.
+- The default key uses the upstream address and the full URI, so different query strings become different entries.
+- Responses with `Set-Cookie` or `Cache-Control: private` aren't stored. For logged-in users, set `proxy_cache_bypass` together with `proxy_no_cache`.
+- `proxy_cache_use_stale` keeps serving the old copy when the backend fails.

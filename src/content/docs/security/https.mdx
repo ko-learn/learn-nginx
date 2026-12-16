@@ -1,17 +1,17 @@
 ---
-title: HTTPS
-description: Memasang TLS di Nginx dengan sertifikat latihan, mengalihkan HTTP ke HTTPS, menyalakan HTTP/2, dan memakai Let's Encrypt untuk domain sungguhan.
+title: "HTTPS"
+description: "Set up TLS in Nginx with a practice certificate, redirect HTTP to HTTPS, turn on HTTP/2, and use Let's Encrypt for a real domain."
 sidebar:
   order: 1
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Form login dan halaman checkout toko mengirim data yang nggak boleh terbaca orang lain di jaringan yang sama, misalnya Wi-Fi kafe. Nginx bisa mengurus seluruh enkripsi TLS di depan, sementara aplikasi di belakangnya tetap bicara HTTP biasa. Pola ini disebut TLS termination.
+The shop's login form and checkout page send data that nobody else on the same network, such as a cafe's Wi-Fi, should be able to read. Nginx can handle all the TLS encryption at the front, while the app behind it keeps speaking plain HTTP. This pattern is called TLS termination.
 
-## Sertifikat self-signed untuk latihan
+## A self-signed certificate for practice
 
-Sertifikat asli butuh domain. Untuk berlatih di `localhost`, buat sertifikat yang ditandatangani sendiri dengan openssl. Kunci EC (kurva P-256) lebih kecil dan cepat dibuat daripada RSA:
+A real certificate needs a domain. To practice on `localhost`, make a self-signed certificate with openssl. An EC key (curve P-256) is smaller and faster to make than RSA:
 
 ```bash
 sudo mkdir -p /etc/nginx/ssl
@@ -27,9 +27,9 @@ ls /etc/nginx/ssl
 localhost.crt  localhost.key
 ```
 
-Garis `-----` itu cuma penanda dari openssl bahwa kuncinya sudah ditulis. `-nodes` membuat kunci tanpa passphrase, supaya Nginx bisa membacanya saat start tanpa bertanya. `subjectAltName` wajib ada, karena browser dan curl modern mencocokkan nama host dengan isian itu, bukan dengan `CN`.
+The `-----` lines are just markers from openssl that the key was written. `-nodes` makes a key without a passphrase, so Nginx can read it at start without asking. `subjectAltName` is required, because modern browsers and curl match the host name against that field, not against `CN`.
 
-## Server block HTTPS
+## The HTTPS server block
 
 ```nginx title="/etc/nginx/conf.d/shop.conf"
 server {
@@ -50,7 +50,7 @@ server {
 }
 ```
 
-`ssl` di baris `listen` menyalakan TLS untuk port itu. `ssl_protocols` membatasi koneksi ke TLS 1.2 dan 1.3, karena versi 1.0 dan 1.1 sudah dianggap nggak aman. Server kedua mengalihkan semua request HTTP, dan dibahas sebentar lagi.
+`ssl` on the `listen` line turns on TLS for that port. `ssl_protocols` limits connections to TLS 1.2 and 1.3, because versions 1.0 and 1.1 are considered unsafe. The second server redirects all HTTP requests, and is covered shortly.
 
 ```bash
 sudo mkdir -p /var/www/shop
@@ -75,9 +75,9 @@ Accept-Ranges: bytes
 <h1>Coffee Shop, now over HTTPS</h1>
 ```
 
-## curl --cacert atau -k
+## curl --cacert or -k
 
-`--cacert` menyuruh curl memercayai sertifikat tadi seperti CA. Tanpa opsi itu, curl menolak dengan error nomor 60, karena penandatangan sertifikatnya nggak dikenal sistem. Di Ubuntu, pesannya berbunyi `SSL certificate problem: self-signed certificate`. Opsi `-k` melewati semua pemeriksaan sertifikat:
+`--cacert` tells curl to trust that certificate like a CA. Without that option, curl refuses with error number 60, because the signer of the certificate isn't known to the system. On Ubuntu, the message reads `SSL certificate problem: self-signed certificate`. The `-k` option skips all certificate checks:
 
 ```bash
 curl -I -k https://localhost:8443/
@@ -96,12 +96,12 @@ Accept-Ranges: bytes
 ```
 
 <Aside type="caution">
-`-k` masih mengenkripsi koneksi, tapi nggak lagi memastikan lawan bicaranya server yang benar. Pakai hanya untuk mencoba-coba, jangan di script deploy atau health check produksi.
+`-k` still encrypts the connection, but no longer makes sure the other side is the right server. Use it only for trying things out, never in deploy scripts or production health checks.
 </Aside>
 
-## Mengalihkan HTTP ke HTTPS
+## Redirecting HTTP to HTTPS
 
-Server di port 8080 menjawab apa pun dengan `301` ke alamat HTTPS, lengkap dengan path dan query string dari `$request_uri`, sama seperti redirect di bab [Redirect dan Rewrite](../../basics/redirect-rewrite/):
+The server on port 8080 answers anything with a `301` to the HTTPS address, with the path and query string from `$request_uri`, just like the redirect in the chapter [Redirect and Rewrite](../../basics/redirect-rewrite/):
 
 ```bash
 curl -I 'http://localhost:8080/menu?day=monday'
@@ -117,11 +117,11 @@ Connection: keep-alive
 Location: https://localhost:8443/menu?day=monday
 ```
 
-Di server sungguhan, server pengalihnya mendengarkan port 80 dan cukup menulis `return 301 https://$host$request_uri;`. Port 8443 di contoh ini perlu ditulis karena bukan port standar HTTPS.
+On a real server, the redirecting server listens on port 80 and only needs `return 301 https://$host$request_uri;`. Port 8443 in this example has to be written because it isn't the standard HTTPS port.
 
-## Menyalakan HTTP/2
+## Turning on HTTP/2
 
-HTTP/2 mengirim banyak file sekaligus lewat satu koneksi, dan browser memakainya hanya lewat HTTPS. Tambahkan satu baris di server block HTTPS:
+HTTP/2 sends many files at once over one connection, and browsers use it only over HTTPS. Add one line in the HTTPS server block:
 
 ```nginx title="/etc/nginx/conf.d/shop.conf"
 server {
@@ -143,7 +143,7 @@ server {
 }
 ```
 
-Klien dan server menyepakati HTTP/2 saat handshake TLS lewat ALPN. Hasil kesepakatan itu bisa diintip dengan openssl:
+The client and server agree on HTTP/2 during the TLS handshake through ALPN. The outcome of that agreement can be peeked at with openssl:
 
 ```bash
 sudo nginx -t && sudo nginx -s reload
@@ -156,15 +156,15 @@ nginx: configuration file /etc/nginx/nginx.conf test is successful
 ALPN protocol: h2
 ```
 
-curl di Ubuntu juga ikut memakai HTTP/2. Kalau kamu menjalankan `curl -I --cacert /etc/nginx/ssl/localhost.crt https://localhost:8443/`, baris pertamanya jadi `HTTP/2 200`, dan nama header ditulis huruf kecil, misalnya `content-type: text/html`.
+curl on Ubuntu also uses HTTP/2. If you run `curl -I --cacert /etc/nginx/ssl/localhost.crt https://localhost:8443/`, the first line becomes `HTTP/2 200`, and header names are written in lowercase, for example `content-type: text/html`.
 
 <Aside type="note">
-Directive `http2 on;` baru ada sejak Nginx 1.25.1. Ubuntu 24.04 memakai Nginx 1.24, yang akan menolaknya dengan `unknown directive "http2"`. Di versi itu, tulis `listen 8443 ssl http2;`. Cara lama ini masih diterima versi baru, tapi `nginx -t` memberi warning bahwa `listen ... http2` sudah deprecated. Cek versimu dengan `nginx -v`.
+The directive `http2 on;` only exists since Nginx 1.25.1. Ubuntu 24.04 uses Nginx 1.24, which refuses it with `unknown directive "http2"`. On that version, write `listen 8443 ssl http2;`. This older form is still accepted by newer versions, but `nginx -t` warns that `listen ... http2` is deprecated. Check your version with `nginx -v`.
 </Aside>
 
-## Let's Encrypt untuk domain sungguhan
+## Let's Encrypt for a real domain
 
-Untuk domain yang DNS-nya sudah mengarah ke server dan port 80-nya terbuka, certbot bisa meminta sertifikat gratis dari Let's Encrypt dan menuliskannya langsung ke server block yang `server_name`-nya cocok:
+For a domain whose DNS already points at the server and whose port 80 is open, certbot can request a free certificate from Let's Encrypt and write it straight into the server block whose `server_name` matches:
 
 ```bash title="Server with a domain"
 sudo apt install certbot python3-certbot-nginx
@@ -172,12 +172,12 @@ sudo certbot --nginx -d example.com -d www.example.com
 sudo certbot renew --dry-run
 ```
 
-Sertifikat Let's Encrypt berumur pendek, paling lama 90 hari. Paket certbot memasang timer yang memperpanjangnya otomatis, dan perintah terakhir di atas menguji proses perpanjangan itu tanpa benar-benar mengganti sertifikat.
+Let's Encrypt certificates are short lived, 90 days at most. The certbot package installs a timer that renews them automatically, and the last command above tests that renewal process without actually replacing the certificate.
 
-## Ringkasan
+## Summary
 
-- `listen ... ssl` bersama `ssl_certificate` dan `ssl_certificate_key` sudah cukup untuk HTTPS. Batasi protokolnya ke TLS 1.2 dan 1.3.
-- Sertifikat self-signed cuma untuk latihan. Uji dengan `curl --cacert`, dan simpan `-k` untuk coba-coba.
-- Server di port HTTP cukup berisi `return 301 https://$host$request_uri;`.
-- `http2 on;` butuh Nginx 1.25.1 ke atas. Versi lama memakai `listen ... ssl http2`.
-- Untuk domain asli, `certbot --nginx` mengurus sertifikat sekaligus perpanjangannya.
+- `listen ... ssl` together with `ssl_certificate` and `ssl_certificate_key` is enough for HTTPS. Limit the protocols to TLS 1.2 and 1.3.
+- A self-signed certificate is only for practice. Test with `curl --cacert`, and keep `-k` for trying things out.
+- The server on the HTTP port only needs `return 301 https://$host$request_uri;`.
+- `http2 on;` needs Nginx 1.25.1 or newer. Older versions use `listen ... ssl http2`.
+- For a real domain, `certbot --nginx` takes care of the certificate and its renewal.

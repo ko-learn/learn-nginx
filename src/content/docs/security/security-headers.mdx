@@ -1,21 +1,21 @@
 ---
-title: Header Keamanan
-description: Menyembunyikan versi Nginx, memasang header keamanan dengan parameter always, menyimpannya di snippet, dan memakai HSTS dengan hati-hati.
+title: "Security Headers"
+description: "Hide the Nginx version, add security headers with the always parameter, keep them in a snippet, and use HSTS with care."
 sidebar:
   order: 3
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Browser punya beberapa perlindungan yang baru aktif kalau server memintanya lewat header, misalnya larangan menampilkan halaman tokomu di dalam iframe situs lain. Nginx tinggal menambahkan header itu ke setiap respons, dan sekalian berhenti mengumumkan versinya sendiri.
+Browsers have a few protections that only switch on when the server asks for them through headers, for example a ban on showing your shop page inside an iframe on another site. Nginx can add those headers to every response, and stop announcing its own version while it is at it.
 
-## Menyembunyikan versi dengan server_tokens
+## Hiding the version with server_tokens
 
-Di bab-bab sebelumnya, header `Server` selalu berisi nomor versi, misalnya `nginx/1.28.2` atau `nginx/1.24.0 (Ubuntu)`, dan nomor yang sama tercetak di bawah halaman error. Informasi itu memudahkan orang mencari celah yang cocok dengan versimu. `server_tokens off;` menyisakan kata `nginx` saja.
+In the earlier chapters, the `Server` header always held a version number, for example `nginx/1.28.2` or `nginx/1.24.0 (Ubuntu)`, and the same number is printed at the bottom of error pages. That information makes it easier for people to look for holes that match your version. `server_tokens off;` leaves only the word `nginx`.
 
-## Header yang diminta browser
+## Headers browsers ask for
 
-Header keamanan ditulis sekali di sebuah snippet, lalu di-`include` di tempat yang membutuhkannya. Ubuntu menyediakan folder `/etc/nginx/snippets/` untuk file semacam ini:
+Security headers are written once in a snippet, then `include`d wherever they are needed. Ubuntu provides the folder `/etc/nginx/snippets/` for files like this:
 
 ```nginx title="/etc/nginx/snippets/security-headers.conf"
 add_header X-Content-Type-Options "nosniff" always;
@@ -24,10 +24,10 @@ add_header Referrer-Policy "strict-origin-when-cross-origin" always;
 add_header Content-Security-Policy "default-src 'self'; frame-ancestors 'none'" always;
 ```
 
-- `X-Content-Type-Options: nosniff` melarang browser menebak tipe file. File teks yang dikirim sebagai `text/plain` nggak akan dijalankan sebagai script.
-- `X-Frame-Options: DENY` dan `frame-ancestors 'none'` sama-sama melarang halamanmu dimuat di iframe, perlindungan dari clickjacking. `frame-ancestors` versi modernnya, `X-Frame-Options` untuk browser lama.
-- `Referrer-Policy` membatasi informasi URL asal yang ikut terkirim saat pengunjung mengklik link ke situs lain.
-- `Content-Security-Policy` dengan `default-src 'self'` cuma mengizinkan script, CSS, gambar, dan font dari domainmu sendiri.
+- `X-Content-Type-Options: nosniff` forbids the browser from guessing the file type. A text file sent as `text/plain` won't be run as a script.
+- `X-Frame-Options: DENY` and `frame-ancestors 'none'` both forbid your page from being loaded in an iframe, which protects against clickjacking. `frame-ancestors` is the modern version, and `X-Frame-Options` is for old browsers.
+- `Referrer-Policy` limits the origin URL information sent along when a visitor clicks a link to another site.
+- `Content-Security-Policy` with `default-src 'self'` only allows scripts, CSS, images, and fonts from your own domain.
 
 ```nginx title="/etc/nginx/conf.d/shop.conf"
 server {
@@ -72,12 +72,12 @@ Accept-Ranges: bytes
 ```
 
 <Aside type="caution">
-CSP yang ketat bisa mematikan script inline, font dari CDN, atau widget pihak ketiga. Buka situsmu di browser dengan DevTools terbuka, karena setiap pelanggaran CSP tercatat di tab Console. Kalau ragu, mulai dengan header `Content-Security-Policy-Report-Only`, yang cuma mencatat tanpa memblokir.
+A strict CSP can break inline scripts, fonts from a CDN, or third-party widgets. Open your site in a browser with DevTools open, because every CSP violation is recorded in the Console tab. If in doubt, start with the `Content-Security-Policy-Report-Only` header, which only records without blocking.
 </Aside>
 
-## Parameter always
+## The always parameter
 
-Tanpa `always`, `add_header` cuma bekerja untuk status sukses dan redirect seperti 200, 204, 301, 302, dan 304. Halaman 404 atau 500 justru sering jadi sasaran, jadi header keamanan sebaiknya ikut di sana. Location `/assets/` di atas punya `Cache-Control` tanpa `always`, dan bedanya kelihatan di file yang nggak ada:
+Without `always`, `add_header` only works for success and redirect statuses like 200, 204, 301, 302, and 304. 404 or 500 pages are often the target, so security headers should be there too. The `/assets/` location above has a `Cache-Control` without `always`, and the difference shows on a file that doesn't exist:
 
 ```bash
 curl -i http://localhost:8080/assets/missing.css
@@ -104,11 +104,11 @@ Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
 </html>
 ```
 
-Keempat header keamanan tetap muncul di respons 404, `Cache-Control` nggak. Halaman error-nya juga cuma menulis `nginx` tanpa versi.
+All four security headers still show up in the 404 response, and `Cache-Control` doesn't. The error page also writes only `nginx` with no version.
 
-## Snippet dan jebakan pewarisan
+## Snippets and the inheritance trap
 
-Kenapa `/assets/` meng-`include` snippet itu lagi? Begitu sebuah location punya `add_header` sendiri, semua `add_header` dari level server berhenti diwariskan ke sana, seperti yang dibahas di bab [Cache di Browser](../../performance/browser-cache/). Dengan snippet, mengulangnya cukup satu baris:
+Why does `/assets/` `include` that snippet again? As soon as a location has its own `add_header`, all the `add_header` values from the server level stop being inherited there, as covered in the chapter [Browser Cache](../../performance/browser-cache/). With a snippet, repeating them takes just one line:
 
 ```bash
 curl -sI http://localhost:8080/assets/style.css | grep -E 'X-Frame|Cache-Control'
@@ -119,24 +119,24 @@ X-Frame-Options: DENY
 Cache-Control: max-age=3600
 ```
 
-## HSTS hanya lewat HTTPS
+## HSTS only over HTTPS
 
-`Strict-Transport-Security` menyuruh browser selalu memakai HTTPS untuk domainmu selama `max-age` detik, bahkan saat pengguna mengetik `http://`. Browser mengabaikan header ini kalau datang lewat HTTP biasa, jadi taruh di server block HTTPS dari bab [HTTPS](../https/):
+`Strict-Transport-Security` tells the browser to always use HTTPS for your domain for `max-age` seconds, even when the user types `http://`. Browsers ignore this header when it arrives over plain HTTP, so put it in the HTTPS server block from the chapter [HTTPS](../https/):
 
 ```nginx
 add_header Strict-Transport-Security "max-age=86400" always;
 ```
 
-Mulai dengan `max-age` pendek seperti satu hari, lalu naikkan ke setahun (`31536000`) setelah yakin semua halaman lancar lewat HTTPS. `includeSubDomains` ikut memaksa semua subdomain, termasuk yang mungkin belum punya sertifikat. `preload` mendaftarkan domainmu ke daftar bawaan browser, dan keluar dari daftar itu butuh waktu lama, jadi jangan dipasang sekadar ikut-ikutan.
+Start with a short `max-age` like one day, then raise it to a year (`31536000`) once you are sure every page works over HTTPS. `includeSubDomains` also forces all subdomains, including ones that may not have a certificate yet. `preload` registers your domain in the browser's built-in list, and leaving that list takes a long time, so don't add it just because others do.
 
-<Aside type="tip" title="Kalau dikerjakan AI agent">
-Setelah agent memasang header keamanan, jalankan `curl -sI` ke tiga jenis URL: halaman utama, URL yang pasti 404, dan satu URL di setiap location yang punya `add_header` sendiri. Keempat header harus muncul di ketiganya. Kalau ada `Strict-Transport-Security` dengan `preload`, tanyakan apakah itu memang disengaja.
+<Aside type="tip" title="If an AI agent does the work">
+After an agent adds security headers, run `curl -sI` against three kinds of URL: the home page, a URL that is sure to be a 404, and one URL in every location that has its own `add_header`. All four headers must show up in all three. If there is a `Strict-Transport-Security` with `preload`, ask whether it was really intended.
 </Aside>
 
-## Ringkasan
+## Summary
 
-- `server_tokens off;` menghapus nomor versi dari header `Server` dan halaman error.
-- `nosniff`, larangan iframe (`X-Frame-Options` atau `frame-ancestors`), `Referrer-Policy`, dan CSP dasar bisa disimpan di satu snippet lalu di-`include`.
-- Tambahkan `always` supaya header ikut terkirim di respons 404 dan 500.
-- Location yang punya `add_header` sendiri harus meng-`include` snippet itu lagi.
-- HSTS dipasang hanya di server HTTPS, dimulai dengan `max-age` pendek, dan `includeSubDomains` atau `preload` dipakai dengan sadar.
+- `server_tokens off;` removes the version number from the `Server` header and from error pages.
+- `nosniff`, the iframe ban (`X-Frame-Options` or `frame-ancestors`), `Referrer-Policy`, and a basic CSP can be kept in one snippet and `include`d.
+- Add `always` so headers are also sent on 404 and 500 responses.
+- A location that has its own `add_header` must `include` that snippet again.
+- HSTS goes only on the HTTPS server, starts with a short `max-age`, and `includeSubDomains` or `preload` are used on purpose.

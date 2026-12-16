@@ -1,17 +1,17 @@
 ---
-title: Struktur Konfigurasi
-description: Directive, block, dan context di config Nginx, susunan folder /etc/nginx di Ubuntu, pewarisan nilai, serta cara aman menguji dan memuat ulang config.
+title: "Config Structure"
+description: "Directives, blocks, and contexts in the Nginx config, the layout of /etc/nginx on Ubuntu, inheritance of values, and how to test and reload a config safely."
 sidebar:
   order: 3
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Folder `/etc/nginx` berisi belasan file, dan sekilas semuanya tampak penting. Untungnya, yang rutin kamu sentuh cuma satu-dua, dan semua config Nginx disusun dari dua bentuk yang sama.
+The `/etc/nginx` folder holds a dozen files, and at first glance they all look important. Luckily you only touch one or two regularly, and every Nginx config is built from the same two shapes.
 
-## Directive dan block
+## Directives and blocks
 
-Satu baris perintah di config disebut directive: nama, parameter, lalu titik koma. Directive yang diikuti kurung kurawal disebut block, dan isi kurung itu jadi context tersendiri. Begini kerangka `nginx.conf` bawaan Ubuntu setelah komentar dan sebagian baris dibuang:
+One command line in the config is called a directive: a name, parameters, then a semicolon. A directive followed by curly braces is called a block, and what is inside the braces becomes a context of its own. Here is the skeleton of the default Ubuntu `nginx.conf`, with the comments and some lines removed:
 
 ```nginx
 user www-data;                  # context main: outside every block
@@ -31,9 +31,9 @@ http {
 }
 ```
 
-Tanda `#` memulai komentar sampai akhir baris. Directive `include` menyisipkan isi file lain di posisi itu. Karena dua `include` terakhir ada di dalam `http`, file di `conf.d` langsung berisi block `server`, dan di dalam `server` ada block `location`. Menulis `http { ... }` lagi di file `conf.d` justru bikin `nginx -t` gagal.
+The `#` sign starts a comment that runs to the end of the line. The `include` directive inserts the contents of another file at that spot. Because the last two `include` lines sit inside `http`, a file in `conf.d` holds a `server` block directly, and a `location` block goes inside `server`. Writing `http { ... }` again in a `conf.d` file makes `nginx -t` fail.
 
-## Susunan file di Ubuntu
+## File layout on Ubuntu
 
 ```bash
 ls /etc/nginx
@@ -46,23 +46,23 @@ fastcgi_params  modules-available  scgi_params      uwsgi_params
 koi-utf         modules-enabled    sites-available  win-utf
 ```
 
-Yang perlu kamu kenal:
+What you need to know:
 
-- `nginx.conf`, file utama yang dibaca pertama kali.
-- `conf.d/`, tempat semua file `*.conf` otomatis ikut dibaca. Contoh di situs ini menaruh config di sini.
-- `sites-available/` dan `sites-enabled/`, gaya khas Debian. Config situs disimpan di `sites-available`, dan baru aktif setelah dibuatkan symlink di `sites-enabled`. Situs bawaan port 80 bernama `default` tinggal di sini.
-- `mime.types`, daftar ekstensi file beserta `Content-Type`-nya.
-- `snippets/` dan `proxy_params`, potongan config siap pakai untuk di-`include`.
+- `nginx.conf`, the main file that is read first.
+- `conf.d/`, where every `*.conf` file is read automatically. The examples on this site put their config here.
+- `sites-available/` and `sites-enabled/`, the Debian style. A site config is kept in `sites-available` and only becomes active once a symlink is made for it in `sites-enabled`. The default port 80 site, called `default`, lives here.
+- `mime.types`, the list of file extensions and their `Content-Type`.
+- `snippets/` and `proxy_params`, ready-made config pieces to `include`.
 
 ```bash title="Ubuntu"
 sudo ln -s /etc/nginx/sites-available/shop /etc/nginx/sites-enabled/
 ```
 
-Menonaktifkan situs cukup dengan menghapus symlink di `sites-enabled`, dan file aslinya tetap aman.
+To disable a site, just delete its symlink in `sites-enabled`. The original file stays safe.
 
-## Pewarisan dari luar ke dalam
+## Inheritance from outside in
 
-Directive yang ditulis di context luar berlaku juga di context dalamnya, kecuali ditimpa. Contoh berikut memakai `default_type`, yang menentukan `Content-Type` untuk respons dari `return`:
+A directive written in an outer context also applies in the contexts inside it, unless it is overridden. The example below uses `default_type`, which sets the `Content-Type` for responses from `return`:
 
 ```nginx title="/etc/nginx/conf.d/notes.conf"
 server {
@@ -108,15 +108,15 @@ Connection: keep-alive
 {"stock": 12}
 ```
 
-Location `/` nggak menulis `default_type`, jadi dia mewarisi `text/plain` dari server. Tanpa baris itu di server, nilainya turun dari `http`, yaitu `application/octet-stream`, dan browser bakal mengunduh responsnya sebagai file.
+The `/` location doesn't set `default_type`, so it inherits `text/plain` from the server. Without that line in the server, the value would come down from `http`, which is `application/octet-stream`, and the browser would download the response as a file.
 
 <Aside type="caution">
-Directive yang boleh ditulis berkali-kali, seperti `add_header` dan `proxy_set_header`, punya aturan sendiri. Begitu sebuah location menulis satu saja, semua nilai dari level luar berhenti diwarisi di location itu. Contohnya ada di bab [Cache di Browser](../../performance/browser-cache/).
+Directives that may be written many times, like `add_header` and `proxy_set_header`, have a rule of their own. As soon as a location writes even one, all the values from the outer levels stop being inherited in that location. There is an example in the chapter [Browser Cache](../../performance/browser-cache/).
 </Aside>
 
-## nginx -t sebelum reload
+## nginx -t before reload
 
-Satu titik koma yang hilang cukup untuk bikin config ditolak. Di versi rusak berikut, `listen 8080` lupa diberi titik koma:
+One missing semicolon is enough to get a config rejected. In the broken version below, `listen 8080` has lost its semicolon:
 
 ```nginx title="/etc/nginx/conf.d/notes.conf"
 server {
@@ -141,21 +141,21 @@ nginx: configuration file /etc/nginx/nginx.conf test failed
 main page
 ```
 
-Tanpa titik koma, Nginx membaca baris `listen` dan `server_name` sebagai satu directive `listen 8080 server_name localhost`, lalu protes karena `server_name` bukan parameter yang sah untuk `listen`. Nomor baris di pesan itu (`:3`) menunjuk ke `server_name`, padahal kesalahannya di baris sebelumnya. Jadi kalau pesan error terasa aneh, periksa juga baris di atasnya. Karena `nginx -t` gagal, `&&` mencegah reload, dan curl masih dijawab config lama.
+Without the semicolon, Nginx reads the `listen` and `server_name` lines as one directive, `listen 8080 server_name localhost`, and then complains that `server_name` isn't a valid parameter for `listen`. The line number in that message (`:3`) points at `server_name`, even though the mistake is on the line before. So when an error message looks strange, check the line above too. Because `nginx -t` fails, `&&` stops the reload, and curl is still answered by the old config.
 
-## Melihat config utuh, reload, atau restart
+## Viewing the full config, reload, or restart
 
-Saat config tersebar di banyak file, `nginx -T` mencetak semuanya sekaligus setelah semua `include` diproses. Tiap file diawali komentar `# configuration file` beserta path-nya, jadi kamu bisa melacak asal sebuah baris.
+When the config is spread over many files, `nginx -T` prints everything at once after all the `include` lines are processed. Each file starts with a `# configuration file` comment with its path, so you can trace where a line came from.
 
 ```bash title="Ubuntu"
 sudo nginx -T | grep -n "listen"
 ```
 
-Untuk perubahan config, pakai reload. Master memeriksa config baru, menyalakan worker baru, dan worker lama berhenti setelah request yang sedang berjalan selesai, jadi pengunjung nggak terputus. Kalau config baru ternyata rusak, Nginx tetap jalan dengan config lama. Restart (`sudo systemctl restart nginx`) mematikan Nginx dulu baru menyalakannya lagi, dan kalau config-nya rusak, Nginx nggak bisa menyala sama sekali.
+For config changes, use reload. The master checks the new config, starts new workers, and the old workers stop after the requests they are handling finish, so visitors aren't cut off. If the new config turns out to be broken, Nginx keeps running on the old one. A restart (`sudo systemctl restart nginx`) stops Nginx first and then starts it again, and if the config is broken, Nginx can't start at all.
 
-## Ringkasan
+## Summary
 
-- Config Nginx terdiri dari directive yang diakhiri titik koma dan block berkurung kurawal yang membentuk context: main, events, http, server, location.
-- File di `conf.d/` sudah berada di dalam `http`, jadi isinya langsung block `server`.
-- Nilai dari context luar diwarisi ke dalam sampai ditimpa, kecuali directive seperti `add_header` yang berhenti diwarisi begitu ditulis di dalam.
-- Biasakan `sudo nginx -t && sudo nginx -s reload`, dan pakai `nginx -T` untuk melihat config yang benar-benar dipakai.
+- An Nginx config is made of directives that end in a semicolon and blocks in curly braces that form contexts: main, events, http, server, location.
+- Files in `conf.d/` already sit inside `http`, so they hold `server` blocks directly.
+- Values from an outer context are inherited inward until overridden, except for directives like `add_header`, which stop being inherited as soon as one is written inside.
+- Make `sudo nginx -t && sudo nginx -s reload` a habit, and use `nginx -T` to see the config that is really in use.

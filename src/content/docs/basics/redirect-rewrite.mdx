@@ -1,17 +1,17 @@
 ---
-title: Redirect dan Rewrite
-description: Memindahkan URL dengan return 301 dan 302, mengarahkan www ke domain utama, serta memakai rewrite dengan flag last, break, redirect, dan permanent.
+title: "Redirect and Rewrite"
+description: "Move URLs with return 301 and 302, send www to the main domain, and use rewrite with the last, break, redirect, and permanent flags."
 sidebar:
   order: 4
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Halaman promo pindah alamat, tapi link lamanya sudah tersebar di grup WhatsApp pelanggan. Daripada pengunjung mendarat di 404, Nginx bisa menyuruh browser pindah ke alamat baru, atau diam-diam menjawab dari tempat lain tanpa browser tahu.
+A promo page moved to a new address, but the old link is already all over your customers' WhatsApp groups. Instead of letting visitors land on a 404, Nginx can tell the browser to go to the new address, or quietly answer from somewhere else without the browser knowing.
 
-## Redirect dengan return
+## Redirect with return
 
-Cara paling sederhana memindahkan sebuah URL: `return` dengan kode 301 atau 302. Di depan domain utama, `www.cafe.test` cukup punya server block kecil yang mengarahkan semua request ke domain tanpa `www`:
+The simplest way to move a URL is `return` with a 301 or 302 code. For the main domain, `www.cafe.test` only needs a small server block that sends every request to the domain without `www`:
 
 ```nginx title="/etc/nginx/conf.d/www.conf"
 server {
@@ -59,13 +59,13 @@ Location: http://localhost:8080/promo?code=COFFEE10
 Connection: keep-alive
 ```
 
-Browser yang menerima respons ini langsung membuka alamat di header `Location`. URL relatif `/promo` diubah Nginx jadi alamat lengkap memakai nama host dan port dari request. `$is_args$args` menyambung query string `?code=COFFEE10`. Tanpa itu, `return` cuma mengirim teks yang kamu tulis, dan kode promonya hilang di tengah jalan.
+A browser that gets this response opens the address in the `Location` header right away. Nginx turns the relative URL `/promo` into a full address using the host name and port of the request. `$is_args$args` adds the query string `?code=COFFEE10`. Without it, `return` only sends the text you wrote, and the promo code gets lost on the way.
 
-Kode 301 berarti pindah permanen, dan browser boleh menyimpannya lama sekali. Kalau ternyata salah tujuan, pengunjung lama bisa terus diarahkan ke tempat yang keliru. Pakai 302 selama masih mencoba, dan ganti ke 301 setelah yakin.
+Code 301 means moved permanently, and a browser may remember it for a very long time. If the target turns out to be wrong, old visitors can keep being sent to the wrong place. Use 302 while you are still trying things out, and switch to 301 once you are sure.
 
-## $uri dan $request_uri
+## $uri and $request_uri
 
-Dua variabel ini sering tertukar. `$request_uri` berisi URL persis seperti yang dikirim klien, lengkap dengan query string. `$uri` berisi path yang sudah dirapikan Nginx: karakter seperti `%20` diterjemahkan, query string dibuang, dan nilainya bisa berubah setelah rewrite.
+These two variables get mixed up often. `$request_uri` holds the URL exactly as the client sent it, query string included. `$uri` holds the path after Nginx has cleaned it up: characters like `%20` are decoded, the query string is dropped, and the value can change after a rewrite.
 
 ```bash
 curl 'http://localhost:8080/check/milk%20coffee?size=large'
@@ -77,11 +77,11 @@ uri=/check/milk coffee
 request_uri=/check/milk%20coffee?size=large
 ```
 
-Untuk redirect, `$request_uri` hampir selalu yang kamu butuhkan, karena query string-nya ikut terbawa tanpa diubah.
+For redirects, `$request_uri` is almost always what you need, because the query string comes along unchanged.
 
-## Dari www ke tanpa www
+## From www to no www
 
-Server `www.conf` di atas sudah bekerja. Uji dengan header `Host`, dan pakai `%{redirect_url}` biar curl cuma mencetak status dan tujuannya:
+The `www.conf` server above already works. Test it with a `Host` header, and use `%{redirect_url}` so curl prints only the status and the destination:
 
 ```bash
 curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' -H 'Host: www.cafe.test' 'http://localhost:8080/menu?page=2'
@@ -91,15 +91,15 @@ curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' -H 'Host: www.cafe.test
 301 http://cafe.test:8080/menu?page=2
 ```
 
-`$scheme` bernilai `http` atau `https` sesuai request yang masuk, dan `$server_port` dipakai karena contoh ini berjalan di port 8080. Di server sungguhan yang memakai port 80 dan 443, bagian port itu dibuang, misalnya `return 301 https://cafe.test$request_uri;`.
+`$scheme` is `http` or `https` depending on the incoming request, and `$server_port` is used because this example runs on port 8080. On a real server using ports 80 and 443 you drop the port part, for example `return 301 https://cafe.test$request_uri;`.
 
-## rewrite dan flag-nya
+## rewrite and its flags
 
-`rewrite` mengubah URL dengan regex. Flag di ujungnya menentukan apa yang terjadi setelah itu:
+`rewrite` changes a URL with a regex. The flag at the end decides what happens next:
 
-- `last` memakai URL baru untuk mencari location lagi dari awal.
-- `break` tetap di location yang sama dan melanjutkan dengan URL baru.
-- `redirect` dan `permanent` mengirim redirect 302 dan 301 ke browser.
+- `last` uses the new URL to look for a location again from the start.
+- `break` stays in the same location and continues with the new URL.
+- `redirect` and `permanent` send a 302 and a 301 redirect to the browser.
 
 ```nginx title="/etc/nginx/conf.d/cafe.conf"
 server {
@@ -145,15 +145,15 @@ contents of file /var/www/cafe/new/menu.txt
 301 http://localhost:8080/article/12
 ```
 
-Dengan `last`, URL `/new/menu.txt` dicarikan location baru, jadi yang menjawab location `/new/`. Dengan `break`, Nginx tetap di `/archive/` dan mengirim file `/var/www/cafe/new/menu.txt` dari disk. `$request_uri` tetap menyimpan URL asli `/old/menu.txt`, dan inilah yang bikin variabel itu cocok untuk redirect.
+With `last`, the URL `/new/menu.txt` is matched against the locations again, so the `/new/` location answers. With `break`, Nginx stays in `/archive/` and sends the file `/var/www/cafe/new/menu.txt` from disk. `$request_uri` still holds the original URL `/old/menu.txt`, which is why that variable suits redirects.
 
 <Aside type="tip">
-Kalau tujuannya cuma redirect, `return` lebih mudah dibaca daripada `rewrite`. Regex pun bisa ditaruh di location-nya: `location ~ ^/blog/(\d+)$ { return 301 /article/$1; }` hasilnya sama dengan contoh `/blog/` di atas. Simpan `rewrite` untuk perubahan URL internal dengan `last` atau `break`.
+If all you want is a redirect, `return` is easier to read than `rewrite`. A regex can also go in the location itself: `location ~ ^/blog/(\d+)$ { return 301 /article/$1; }` gives the same result as the `/blog/` example above. Keep `rewrite` for internal URL changes with `last` or `break`.
 </Aside>
 
-## Ringkasan
+## Summary
 
-- `return 301` dan `return 302` memindahkan URL. Mulai dengan 302 saat mencoba, karena 301 disimpan browser.
-- `return` nggak membawa query string sendiri. Sertakan `$is_args$args`, atau pakai `$request_uri` untuk mengarahkan seluruh URL.
-- Redirect www ke domain utama cukup memakai server block kecil berisi `return 301`.
-- `rewrite ... last` mencari location baru, `break` bertahan di location yang sama, dan `redirect` atau `permanent` mengirim redirect ke browser.
+- `return 301` and `return 302` move a URL. Start with 302 while testing, because browsers remember a 301.
+- `return` doesn't carry the query string by itself. Add `$is_args$args`, or use `$request_uri` to redirect the whole URL.
+- Sending www to the main domain only takes a small server block with `return 301`.
+- `rewrite ... last` looks for a new location, `break` stays in the same location, and `redirect` or `permanent` sends a redirect to the browser.

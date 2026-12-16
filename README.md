@@ -22,12 +22,12 @@ The lessons are located in `src/content/docs/`, with one folder per section:
 
 | Folder | Topics |
 |---|---|
-| `getting-started/` | Introduction, installation, configuration structure |
-| `basics/` | Server blocks, locations, static files, redirects and rewrites |
-| `proxy/` | Reverse proxying, load balancing, WebSocket and streaming |
-| `performance/` | Compression, browser caching, proxy caching |
-| `security/` | HTTPS, access control and rate limiting, security headers |
-| `operations/` | Logs and debugging, production checklist |
+| `getting-started/` | Introduction to Nginx, Installation, Config Structure |
+| `basics/` | Server Blocks, Location, Serving Static Files, Redirect and Rewrite |
+| `proxy/` | Reverse Proxy, Load Balancing, WebSocket, Streaming, and Timeouts |
+| `performance/` | Compression, Browser Cache, Proxy Cache, Rate Limiting |
+| `security/` | HTTPS, Access Restriction, Security Headers |
+| `operations/` | Logs and Debugging, Production Checklist, Tracing 502 and 504 Errors |
 
 The order of chapters in the sidebar is controlled by `sidebar.order` in each file's frontmatter.
 

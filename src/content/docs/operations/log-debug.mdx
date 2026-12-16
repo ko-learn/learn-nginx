@@ -1,17 +1,17 @@
 ---
-title: Log dan Debugging
-description: Membaca access log dan error log Nginx, menghitung status dengan awk, membuat format log sendiri termasuk JSON, dan melacak penyebab 403, 404, 502, dan 504.
+title: "Logs and Debugging"
+description: "Read the Nginx access log and error log, count statuses with awk, write your own log format including JSON, and trace the causes of 403, 404, 502, and 504."
 sidebar:
   order: 1
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Pengunjung melapor halaman toko "error", tanpa keterangan lain. Sebelum menebak-nebak, buka dua file yang selalu ditulis Nginx: `access.log` mencatat setiap request, dan `error.log` mencatat alasan di balik kegagalannya.
+A visitor reports that the shop page shows an "error", with nothing else to go on. Before guessing, open the two files Nginx always writes: `access.log` records every request, and `error.log` records the reason behind a failure.
 
-## Membaca access log
+## Reading the access log
 
-Situs contoh ini sengaja punya beberapa masalah: file yang hilang, folder tanpa `index.html`, backend lambat di `/api/report`, dan `/dead/` yang diarahkan ke port tanpa aplikasi.
+This sample site has a few problems on purpose: missing files, a folder without `index.html`, a slow backend at `/api/report`, and `/dead/` pointing at a port with no app.
 
 ```js title="backend-server.js"
 import http from 'node:http';
@@ -64,11 +64,11 @@ nginx: configuration file /etc/nginx/nginx.conf test is successful
 127.0.0.1 - - [15/Dec/2026:12:33:34 +0700] "GET /dead/ HTTP/1.1" 502 157 "-" "curl/8.7.1"
 ```
 
-Ini format `combined`, default Nginx. Urutannya: IP klien, dua tanda `-` (identitas dan user basic auth yang kosong), waktu, baris request, status, ukuran body dalam byte, `Referer`, lalu `User-Agent`. Status 504 dan 502 di dua baris terakhir sudah memberi petunjuk awal, dan detailnya ada di error log.
+This is the `combined` format, the Nginx default. The order is: client IP, two `-` signs (the identity and the basic auth user, both empty), the time, the request line, the status, the body size in bytes, the `Referer`, and then the `User-Agent`. The 504 and 502 statuses on the last two lines already give a first hint, and the details are in the error log.
 
-## Menghitung dengan awk dan grep
+## Counting with awk and grep
 
-Kalau kolomnya dipisah spasi, status ada di kolom ke-9. Satu baris awk cukup untuk melihat sebaran status:
+When the columns are separated by spaces, the status is in column 9. One awk line is enough to see how the statuses are spread:
 
 ```bash
 awk '{print $9}' /var/log/nginx/access.log | sort | uniq -c
@@ -84,11 +84,11 @@ grep -c '" 50[0-9] ' /var/log/nginx/access.log
 2
 ```
 
-Di server sungguhan, tambahkan `| sort -rn` di ujung perintah pertama supaya status terbanyak ada di atas, atau ganti `$9` dengan `$7` untuk melihat URL yang paling sering diminta.
+On a real server, add `| sort -rn` to the end of the first command so the most common status is on top, or replace `$9` with `$7` to see the most requested URLs.
 
-## Format log sendiri
+## Your own log format
 
-Format `combined` nggak mencatat lama proses. `log_format` di context `http` bisa menambahkan `$request_time` (total waktu request) dan `$upstream_response_time` (waktu yang dihabiskan backend):
+The `combined` format doesn't record how long a request took. `log_format` in the `http` context can add `$request_time` (the total request time) and `$upstream_response_time` (the time the backend spent):
 
 ```nginx title="/etc/nginx/conf.d/shop.conf"
 log_format timing '$remote_addr "$request" $status rt=$request_time urt=$upstream_response_time';
@@ -110,7 +110,7 @@ server {
 }
 ```
 
-`access_log` di dalam `server` menggantikan yang diwarisi dari `nginx.conf`, bukan menambahinya. Makanya `access.log` ditulis ulang di sini. Tanpa baris itu, situs ini berhenti menulis ke `access.log`.
+An `access_log` inside `server` replaces the one inherited from `nginx.conf`, it doesn't add to it. That is why `access.log` is written again here. Without that line, this site stops writing to `access.log`.
 
 ```bash
 sudo nginx -t && sudo nginx -s reload
@@ -118,7 +118,7 @@ for p in / /api/stock /api/report; do curl -s -o /dev/null http://localhost:8080
 cat /var/log/nginx/shop-timing.log
 ```
 
-Angka waktu di mesinmu pasti sedikit berbeda:
+The timings on your machine will differ a little:
 
 ```text
 nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
@@ -128,7 +128,7 @@ nginx: configuration file /etc/nginx/nginx.conf test is successful
 127.0.0.1 "GET /api/report HTTP/1.1" 504 rt=2.011 urt=2.011
 ```
 
-`urt=-` berarti request itu nggak menyentuh backend. Backend `/api/stock` menjawab dalam sekitar 0,15 detik, sementara `/api/report` diputus setelah sekitar 2 detik oleh `proxy_read_timeout`. Format JSON lebih mudah dibaca tool seperti Loki atau Elasticsearch, dan `escape=json` memastikan tanda kutip di dalam nilai, misalnya di `User-Agent`, nggak merusak strukturnya:
+`urt=-` means that request never touched the backend. The `/api/stock` backend answers in about 0.15 seconds, while `/api/report` is cut off after about 2 seconds by `proxy_read_timeout`. A JSON format is easier for tools like Loki or Elasticsearch to read, and `escape=json` makes sure quotation marks inside a value, for example in the `User-Agent`, don't break the structure:
 
 ```bash
 tail -n 1 /var/log/nginx/shop.json
@@ -138,9 +138,9 @@ tail -n 1 /var/log/nginx/shop.json
 {"time":"2026-12-11T20:47:49+07:00","ip":"127.0.0.1","uri":"/api/report","status":504,"ua":"curl/8.7.1"}
 ```
 
-## Error log dan level-nya
+## The error log and its levels
 
-`error_log` punya level dari yang paling ramai sampai paling senyap: `debug`, `info`, `notice`, `warn`, `error`, `crit`, `alert`, `emerg`. Nginx mencatat level yang dipilih dan semua yang lebih serius. Default-nya `error`, dan saat melacak masalah kamu bisa sementara memakai `error_log /var/log/nginx/error.log warn;`. Berikut isi error log dari request tadi:
+`error_log` has levels from the noisiest to the quietest: `debug`, `info`, `notice`, `warn`, `error`, `crit`, `alert`, `emerg`. Nginx records the chosen level and everything more serious. The default is `error`, and while tracking down a problem you can temporarily use `error_log /var/log/nginx/error.log warn;`. Here is what the error log holds for the requests above:
 
 ```bash
 grep '\[error\]' /var/log/nginx/error.log
@@ -154,18 +154,18 @@ grep '\[error\]' /var/log/nginx/error.log
 2026/12/11 20:47:49 [error] 2907#2907: *13 upstream timed out (110: Connection timed out) while reading response header from upstream, client: 127.0.0.1, server: localhost, request: "GET /api/report HTTP/1.1", upstream: "http://127.0.0.1:9001/api/report", host: "localhost:8080"
 ```
 
-Tiap baris menyebut penyebabnya dengan cukup jelas. Tabel berikut merangkum pasangan yang paling sering muncul. Cara Nginx menyusun path file ada di bab [Menyajikan File Statis](../../basics/static-files/), dan contoh 502 di bab [Reverse Proxy](../../proxy/reverse-proxy/).
+Each line names its cause quite clearly. The table below sums up the pairs that show up most. How Nginx builds file paths is in the chapter [Serving Static Files](../../basics/static-files/), and an example of 502 is in the chapter [Reverse Proxy](../../proxy/reverse-proxy/).
 
-| Status | Pesan di error log | Yang perlu dicek |
+| Status | Message in the error log | What to check |
 | --- | --- | --- |
-| 403 | `directory index of ... is forbidden` | Folder tanpa `index.html` dan tanpa `autoindex` |
-| 403 | `open() ... failed (13: Permission denied)` | Permission file atau folder untuk user `www-data` |
-| 404 | `open() ... failed (2: No such file or directory)` | Path lengkapnya, biasanya `root` atau `alias` yang salah |
-| 502 | `connect() failed (111: Connection refused)` | Backend mati atau port di `proxy_pass` salah |
-| 504 | `upstream timed out (110: Connection timed out)` | Backend lambat, atau `proxy_read_timeout` terlalu pendek |
+| 403 | `directory index of ... is forbidden` | A folder with no `index.html` and no `autoindex` |
+| 403 | `open() ... failed (13: Permission denied)` | File or folder permissions for the `www-data` user |
+| 404 | `open() ... failed (2: No such file or directory)` | The full path, usually a wrong `root` or `alias` |
+| 502 | `connect() failed (111: Connection refused)` | The backend is down or the port in `proxy_pass` is wrong |
+| 504 | `upstream timed out (110: Connection timed out)` | The backend is slow, or `proxy_read_timeout` is too short |
 
 <Aside type="note">
-Kalau Nginx gagal start, misalnya karena port 80 sudah dipakai program lain, systemd ikut mencatat pesannya beserta urutan kejadiannya. Lihat dari sisi systemd:
+If Nginx fails to start, for example because port 80 is already used by another program, systemd also records the message and the order of events. Look from the systemd side:
 
 ```bash title="Ubuntu"
 sudo systemctl status nginx
@@ -173,9 +173,9 @@ sudo journalctl -u nginx --since "10 minutes ago"
 ```
 </Aside>
 
-## Ringkasan
+## Summary
 
-- `access.log` memakai format `combined`, dan status ada di kolom ke-9 untuk diolah dengan `awk`, `sort`, dan `uniq -c`.
-- `log_format` bisa menambahkan `$request_time` dan `$upstream_response_time`, atau menulis JSON dengan `escape=json`.
-- `access_log` di level `server` menggantikan yang diwarisi, jadi tulis ulang log default kalau masih dibutuhkan.
-- Error log menjelaskan penyebab 403, 404, 502, dan 504, sementara kegagalan start dicari lewat `journalctl -u nginx`.
+- `access.log` uses the `combined` format, and the status is in column 9 for processing with `awk`, `sort`, and `uniq -c`.
+- `log_format` can add `$request_time` and `$upstream_response_time`, or write JSON with `escape=json`.
+- An `access_log` at the `server` level replaces the inherited one, so write the default log again if you still need it.
+- The error log explains the causes of 403, 404, 502, and 504, while start failures are found with `journalctl -u nginx`.
