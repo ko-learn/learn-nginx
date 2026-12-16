@@ -10,6 +10,8 @@ import { Aside } from '@astrojs/starlight/components';
 Halaman katalog toko dibangun ulang oleh aplikasi di setiap request, padahal isinya cuma berubah beberapa kali sehari. Dengan proxy cache, Nginx menyimpan respons pertama dari backend lalu menjawab request berikutnya sendiri, tanpa mengganggu aplikasi.
 
 
+Gambar berikut memperlihatkan dua keadaan: cache miss dan cache hit.
+
 ![Cache miss dan cache hit](../../../assets/diagrams/proxy-cache.svg)
 
 Gambar: [CharlyBorkly](https://commons.wikimedia.org/wiki/File:HTTP_Proxy_Caching.svg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
